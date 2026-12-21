@@ -49,8 +49,12 @@ jobs:
           fi
           curl -sSfL "$RATTLE_BUILD_URL" -o /tmp/build-rattle.tar.zst
           echo "$RATTLE_BUILD_SHA256  /tmp/build-rattle.tar.zst" | sha256sum -c -
-          mkdir -p ../rattle/rattle/build/rattle
-          tar --use-compress-program=zstd -xf /tmp/build-rattle.tar.zst -C ../rattle/rattle/build/rattle
+          mkdir -p /tmp/rattle-pkg ../rattle/rattle/build
+          tar --use-compress-program=zstd -xf /tmp/build-rattle.tar.zst -C /tmp/rattle-pkg
+          cp /tmp/rattle-pkg/rattle-3237c1496-x86_64-linux/rattle ../rattle/rattle/build/rattle
+          chmod +x ../rattle/rattle/build/rattle
+          echo "f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0  ../rattle/rattle/build/rattle" | sha256sum -c -
+          rm -rf /tmp/rattle-pkg
           rm -f /tmp/build-rattle.tar.zst
 
       - name: Smoke test Rattle (tests/outside)
