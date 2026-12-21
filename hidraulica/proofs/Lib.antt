@@ -178,4 +178,4 @@ tirante_normal-loop-bajo-preserved known =
                     q known.caudal_rectangular-2.result (subst (λ z. EsCaudal known.args.base_mm z known.args.pendiente_ppm known.args.n_diezmil q) way.alto-is hq) known.caudal_rectangular-2.ensures.value in
               omega (eq, way.if-caudal_rectangular-caudal_ls-2.is))
           , omega (way.bajo-is, way.alto-is, known.loop-bajo-test.is, known.medio.is)
-          , omega (way.alto-is, loop-bajo-test.is, known.medio.is, inv.3) ) ]
+          , omega (way.alto-is, known.loop-bajo-test.is, known.medio.is, inv.3) ) ]
