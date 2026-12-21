@@ -1,15 +1,181 @@
 from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 
--- La táctica por defecto intenta cada objetivo que no se responde a mano.
--- Lo que deje abierto, la compilación lo imprime con sus hechos conocidos.
---
--- Lemas que harán falta (ver README, "Qué falta probar"):
---   1. Unicidad de raíces: EsRaizCuadrada x r → EsRaizCuadrada x r' → r ≡ r'
---      (y lo mismo para EsRaizCubica). Con eso, EsCaudal es una función y la
---      invariante de `tirante_normal` pasa de una vuelta a la siguiente.
---   2. Cota del radio: b·y·b·y·10⁶ / ((b+2y)²) ≤ y²·10⁶ ≤ 10¹⁴.
---   3. Caudal(0) = 0, para arrancar la bisección del tirante.
--- Cada lema va `pub`, arriba de la regla, y se suma a `default_tactic`.
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, false, inl, inr, refl, true, ℕ, ⊤,
+    ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌↔◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
+from std.Path use ap, subst, sym, ◌∙◌
+from Rattle.hidraulica.specs use
+    EnRango, EnRangoCanal, EsCaudal, EsRaizCuadrada, EsRaizCubica, EsTiranteNormal,
+    area, perimetro, radio2_e6
+from Rattle.hidraulica.crate.needs use
+    caudal_rectangular-cast-result-goal,
+    caudal_rectangular-overflow_mul-q-2-goal,
+    caudal_rectangular-prove-goal,
+    raiz_cubica-returns-goal,
+    tirante_normal-loop-bajo-init-goal,
+    tirante_normal-loop-bajo-preserved-goal,
+    tirante_normal-returns-then-caudal_rectangular-caudal_ls-goal
 
+-- Lemas auxiliares puros (no citan `known`).
+
+pub sq-mono : (a b : ℕ) → a ≤ b → a * a ≤ b * b
+sq-mono a b h = grind
+
+pub cube-mono : (a b : ℕ) → a ≤ b → (a * a) * a ≤ (b * b) * b
+cube-mono a b h =
+    let s : a * a ≤ b * b = sq-mono a b h in
+    grind (s)
+
+pub sqrt-unique : (x r r' : ℕ) → EsRaizCuadrada x r → EsRaizCuadrada x r' → r ≡ r'
+sqrt-unique x r r' h1 h2 =
+    let cases1 : (r < r') ⊎ (r' ≤ r) = omega in
+    elim cases1
+      [ inl lt ↦
+          let m : (r + 1) * (r + 1) ≤ r' * r' = sq-mono (r + 1) r' omega in
+          absurd (omega (h1.1, h2.0, m))
+      | inr ge ↦
+          let cases2 : (r' < r) ⊎ (r ≤ r') = omega in
+          elim cases2
+            [ inl lt2 ↦
+                let m2 : (r' + 1) * (r' + 1) ≤ r * r = sq-mono (r' + 1) r omega in
+                absurd (omega (h2.1, h1.0, m2))
+            | inr le2 ↦ omega ] ]
+
+pub cbrt-unique : (x r r' : ℕ) → EsRaizCubica x r → EsRaizCubica x r' → r ≡ r'
+cbrt-unique x r r' h1 h2 =
+    let cases1 : (r < r') ⊎ (r' ≤ r) = omega in
+    elim cases1
+      [ inl lt ↦
+          let m : ((r + 1) * (r + 1)) * (r + 1) ≤ (r' * r') * r' = cube-mono (r + 1) r' omega in
+          absurd (omega (h1.1, h2.0, m))
+      | inr ge ↦
+          let cases2 : (r' < r) ⊎ (r ≤ r') = omega in
+          elim cases2
+            [ inl lt2 ↦
+                let m2 : ((r' + 1) * (r' + 1)) * (r' + 1) ≤ (r * r) * r = cube-mono (r' + 1) r omega in
+                absurd (omega (h2.1, h1.0, m2))
+            | inr le2 ↦ omega ] ]
+
+pub caudal-unique : (b y s n q q' : ℕ) → EsCaudal b y s n q → EsCaudal b y s n q' → q ≡ q'
+caudal-unique b y s n q q' (c, r, hc, hr, hq) (c', r', hc', hr', hq') =
+    let ec : c ≡ c' = cbrt-unique (radio2_e6 b y) c c' hc hc' in
+    let er : r ≡ r' = sqrt-unique (s * 1000000) r r' hr hr' in
+    grind (hq, hq', ec, er)
+
+pub caudal-zero : (b s n q : ℕ) → EsCaudal b 0 s n q → q ≡ 0
+caudal-zero b s n q (c, r, _, _, hq) =
+    grind (hq)
+
+pub radio2-bound : (b y : ℕ) → 1 ≤ b → y ≤ 10000 → radio2_e6 b y ≤ 100000000000000
+radio2-bound b y hb hy =
+    let a-le : b * y ≤ (b + 2 * y) * y = grind (hb) in
+    let a2-le : (b * y) * (b * y) ≤ ((b + 2 * y) * y) * ((b + 2 * y) * y) = sq-mono (b * y) ((b + 2 * y) * y) a-le in
+    let num-le : ((b * y) * (b * y)) * 1000000 ≤ (((b + 2 * y) * y) * ((b + 2 * y) * y)) * 1000000 = grind (a2-le) in
+    let y2-le : y * y ≤ 100000000 = sq-mono y 10000 hy in
+    grind (num-le, y2-le, hb)
+
+pub cbrt-bound : (x c : ℕ) → x ≤ 100000000000000 → EsRaizCubica x c → c ≤ 46416
+cbrt-bound x c hx hc =
+    let cases : (46416 < c) ⊎ (c ≤ 46416) = omega in
+    elim cases
+      [ inl gt ↦
+          let m : (46416 * 46416) * 46416 ≤ (c * c) * c = cube-mono 46416 c omega in
+          absurd (omega (m, hc.0, hx))
+      | inr le ↦ le ]
+
+pub sqrt-bound : (s r : ℕ) → s ≤ 200000 → EsRaizCuadrada (s * 1000000) r → r ≤ 447214
+sqrt-bound s r hs hr =
+    let cases : (447214 < r) ⊎ (r ≤ 447214) = omega in
+    elim cases
+      [ inl gt ↦
+          let m : 447214 * 447214 ≤ r * r = sq-mono 447214 r omega in
+          absurd (omega (m, hr.0, hs))
+      | inr le ↦ le ]
+
+-- Táctica por defecto para todo lo que no se responde explícitamente.
 pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+
+-- === Respuestas a los 7 objetivos abiertos ===
+
+pub raiz_cubica-returns {𝓁} : raiz_cubica-returns-goal {𝓁}
+raiz_cubica-returns known =
+    let inv = known.loop-bajo.invariant in
+    let h-eq : known.loop-bajo.alto ≡ known.loop-bajo.bajo + 1 = omega (inv.2, known.loop-bajo-test.is) in
+    (inv.0, subst (λ z. known.args.x < (z * z) * z) h-eq inv.1)
+
+pub caudal_rectangular-prove {𝓁} : caudal_rectangular-prove-goal {𝓁}
+caudal_rectangular-prove known =
+    let rb : radio2_e6 known.args.base_mm known.args.tirante_mm ≤ 100000000000000 =
+        radio2-bound known.args.base_mm known.args.tirante_mm known.requires.0.0 known.requires.1 in
+    grind (rb, known.area.is, known.perimetro.is, known.a.is, known.p.is, known.radio2_e6.is)
+
+pub caudal_rectangular-overflow_mul-q-2 {𝓁} : caudal_rectangular-overflow_mul-q-2-goal {𝓁}
+caudal_rectangular-overflow_mul-q-2 known =
+    let hc : known.raiz_cubica-c.result ≤ 46416 =
+        cbrt-bound known.radio2_e6.result known.raiz_cubica-c.result
+          (grind (known.prove, known.area.is, known.perimetro.is, known.a.is, known.p.is, known.radio2_e6.is))
+          known.raiz_cubica-c.ensures.value in
+    let hs : known.raiz_cuadrada-s.result ≤ 447214 =
+        sqrt-bound known.args.pendiente_ppm known.raiz_cuadrada-s.result known.requires.0.3
+          known.raiz_cuadrada-s.ensures.value in
+    let ha : known.a.result ≤ 200000000 =
+        grind (known.requires.0.1, known.requires.1, known.area.is, known.a.is) in
+    grind (ha, hc, hs)
+
+pub caudal_rectangular-cast-result {𝓁} : caudal_rectangular-cast-result-goal {𝓁}
+caudal_rectangular-cast-result known =
+    let hc : known.raiz_cubica-c.result ≤ 46416 =
+        cbrt-bound known.radio2_e6.result known.raiz_cubica-c.result
+          (grind (known.prove, known.area.is, known.perimetro.is, known.a.is, known.p.is, known.radio2_e6.is))
+          known.raiz_cubica-c.ensures.value in
+    let hs : known.raiz_cuadrada-s.result ≤ 447214 =
+        sqrt-bound known.args.pendiente_ppm known.raiz_cuadrada-s.result known.requires.0.3
+          known.raiz_cuadrada-s.ensures.value in
+    let ha : known.a.result ≤ 200000000 =
+        grind (known.requires.0.1, known.requires.1, known.area.is, known.a.is) in
+    grind (ha, hc, hs, known.q.is, known.requires.0.4)
+
+pub tirante_normal-returns-then-caudal_rectangular-caudal_ls {𝓁} : tirante_normal-returns-then-caudal_rectangular-caudal_ls-goal {𝓁}
+tirante_normal-returns-then-caudal_rectangular-caudal_ls known q hq =
+    let eq : q ≡ known.caudal_rectangular.result =
+        caudal-unique known.args.base_mm 10000 known.args.pendiente_ppm known.args.n_diezmil
+          q known.caudal_rectangular.result hq known.caudal_rectangular.ensures.value in
+    omega (eq, known.if-caudal_rectangular-caudal_ls.is)
+
+pub tirante_normal-loop-bajo-init {𝓁} : tirante_normal-loop-bajo-init-goal {𝓁}
+tirante_normal-loop-bajo-init known =
+    ( (λ q hq.
+        let hz : q ≡ 0 = caudal-zero known.args.base_mm known.args.pendiente_ppm known.args.n_diezmil q hq in
+        omega (hz, known.requires.1))
+    , (λ q hq.
+        let eq : q ≡ known.caudal_rectangular.result =
+            caudal-unique known.args.base_mm 10000 known.args.pendiente_ppm known.args.n_diezmil
+              q known.caudal_rectangular.result hq known.caudal_rectangular.ensures.value in
+        omega (eq, known.if-caudal_rectangular-caudal_ls.is))
+    , omega
+    , omega )
+
+pub tirante_normal-loop-bajo-preserved {𝓁} : tirante_normal-loop-bajo-preserved-goal {𝓁}
+tirante_normal-loop-bajo-preserved known =
+    let inv = known.loop-bajo.invariant in
+    elim known.if-caudal_rectangular-caudal_ls-2.branch
+      [ inl way ↦
+          ( (λ q hq.
+              let eq : q ≡ known.caudal_rectangular-2.result =
+                  caudal-unique known.args.base_mm known.medio.result known.args.pendiente_ppm known.args.n_diezmil
+                    q known.caudal_rectangular-2.result (subst (λ z. EsCaudal known.args.base_mm z known.args.pendiente_ppm known.args.n_diezmil q) way.bajo-is hq) known.caudal_rectangular-2.ensures.value in
+              omega (eq, way.if-caudal_rectangular-caudal_ls-2.is))
+          , (λ q hq. inv.1 q (subst (λ z. EsCaudal known.args.base_mm z known.args.pendiente_ppm known.args.n_diezmil q) way.alto-is hq))
+          , omega (way.bajo-is, way.alto-is, known.loop-bajo-test.is, known.medio.is)
+          , omega (way.alto-is, inv.3) )
+      | inr way ↦
+          ( (λ q hq. inv.0 q (subst (λ z. EsCaudal known.args.base_mm z known.args.pendiente_ppm known.args.n_diezmil q) way.bajo-is hq))
+          , (λ q hq.
+              let eq : q ≡ known.caudal_rectangular-2.result =
+                  caudal-unique known.args.base_mm known.medio.result known.args.pendiente_ppm known.args.n_diezmil
+                    q known.caudal_rectangular-2.result (subst (λ z. EsCaudal known.args.base_mm z known.args.pendiente_ppm known.args.n_diezmil q) way.alto-is hq) known.caudal_rectangular-2.ensures.value in
+              omega (eq, way.if-caudal_rectangular-caudal_ls-2.is))
+          , omega (way.bajo-is, way.alto-is, known.loop-bajo-test.is, known.medio.is)
+          , omega (way.alto-is, loop-bajo-test.is, known.medio.is, inv.3) ) ]
