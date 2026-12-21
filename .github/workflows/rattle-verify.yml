@@ -58,16 +58,23 @@ jobs:
           rm -f /tmp/build-rattle.tar.zst
 
       - name: Smoke test Rattle (tests/outside)
+        if: inputs.target == ''
         working-directory: ../rattle/rattle/tests/outside
         run: |
           bazel build :program 2>&1 | tee "$GITHUB_WORKSPACE/outside.log"
 
       - name: Ejecutar verificación o build
         run: |
-          if [ -n "${{ inputs.only }}" ]; then
-            bazel run "${{ inputs.target }}" -- --only "${{ inputs.only }}" 2>&1 | tee build.log
+          set -o pipefail
+          TARGET="${{ inputs.target || '//hidraulica:hidraulica.dev' }}"
+          if [[ "$TARGET" == *.dev ]]; then
+            if [ -n "${{ inputs.only }}" ]; then
+              bazel run "$TARGET" -- --only "${{ inputs.only }}" 2>&1 | tee build.log
+            else
+              bazel run "$TARGET" 2>&1 | tee build.log
+            fi
           else
-            bazel build "${{ inputs.target }}" 2>&1 | tee build.log
+            bazel build "$TARGET" 2>&1 | tee build.log
           fi
 
       - name: Comprobar ausencia de axiomas en el log
