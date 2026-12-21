@@ -1,0 +1,168 @@
+//! Protocolo MCP: initialize, tools/list, tools/call y ping.
+//! Todo el cálculo lo hace el crate verificado `hidraulica`.
+
+use crate::json::{self, Json};
+
+const VERSION_PROTOCOLO: &str = "2025-06-18";
+
+/// Atiende un mensaje. Las notificaciones (sin `id`) no llevan respuesta.
+pub fn atender(mensaje: &str) -> Option<String> {
+    let pedido = match json::analizar(mensaje) {
+        Some(p) => p,
+        None => return Some(error("null", -32700, "JSON inválido")),
+    };
+    let id = match pedido.campo("id") {
+        Some(id) => id.escribir(),
+        None => return None, // notificación, p. ej. notifications/initialized
+    };
+    let metodo = match pedido.campo("method").and_then(|m| m.texto()) {
+        Some(m) => m,
+        None => return Some(error(&id, -32600, "Falta el método")),
+    };
+    let params = pedido.campo("params");
+
+    match metodo {
+        "initialize" => Some(exito(&id, &inicializar(params))),
+        "ping" => Some(exito(&id, "{}")),
+        "tools/list" => Some(exito(&id, &lista_herramientas())),
+        "tools/call" => Some(exito(&id, &llamar_herramienta(params))),
+        _ => Some(error(&id, -32601, "Método no soportado")),
+    }
+}
+
+fn inicializar(params: Option<&Json>) -> String {
+    // Se responde con la versión que pide el cliente, o con la nuestra.
+    let version = params
+        .and_then(|p| p.campo("protocolVersion"))
+        .and_then(|v| v.texto())
+        .unwrap_or(VERSION_PROTOCOLO);
+    let mut s = String::from("{\"protocolVersion\":");
+    s.push_str(&json::entre_comillas(version));
+    s.push_str(",\"capabilities\":{\"tools\":{}},");
+    s.push_str("\"serverInfo\":{\"name\":\"manning-mcp\",\"version\":\"0.1.0\"},");
+    s.push_str("\"instructions\":\"Calculos hidraulicos de Manning con un nucleo verificado en Rattle. Unidades SI: metros, m/m, m3/s.\"}");
+    s
+}
+
+fn lista_herramientas() -> String {
+    String::from(concat!(
+        "{\"tools\":[",
+        "{\"name\":\"caudal_canal_rectangular\",",
+        "\"description\":\"Caudal de un canal rectangular por la ecuacion de Manning. Nucleo con contratos probados en Rattle.\",",
+        "\"inputSchema\":{\"type\":\"object\",\"properties\":{",
+        "\"base_m\":{\"type\":\"number\",\"description\":\"Ancho de solera en metros (0.001 a 20)\"},",
+        "\"tirante_m\":{\"type\":\"number\",\"description\":\"Tirante en metros (0 a 10)\"},",
+        "\"pendiente\":{\"type\":\"number\",\"description\":\"Pendiente longitudinal en m/m (0.000001 a 0.2)\"},",
+        "\"n_manning\":{\"type\":\"number\",\"description\":\"Coeficiente de rugosidad n (0.005 a 0.05)\"}",
+        "},\"required\":[\"base_m\",\"tirante_m\",\"pendiente\",\"n_manning\"]}},",
+        "{\"name\":\"tirante_normal_rectangular\",",
+        "\"description\":\"Tirante normal de un canal rectangular para un caudal dado (biseccion probada en Rattle).\",",
+        "\"inputSchema\":{\"type\":\"object\",\"properties\":{",
+        "\"base_m\":{\"type\":\"number\",\"description\":\"Ancho de solera en metros (0.001 a 20)\"},",
+        "\"pendiente\":{\"type\":\"number\",\"description\":\"Pendiente longitudinal en m/m (0.000001 a 0.2)\"},",
+        "\"n_manning\":{\"type\":\"number\",\"description\":\"Coeficiente de rugosidad n (0.005 a 0.05)\"},",
+        "\"caudal_m3s\":{\"type\":\"number\",\"description\":\"Caudal de diseno en m3/s (desde 0.001)\"}",
+        "},\"required\":[\"base_m\",\"pendiente\",\"n_manning\",\"caudal_m3s\"]}}",
+        "]}"
+    ))
+}
+
+fn llamar_herramienta(params: Option<&Json>) -> String {
+    let nombre = params.and_then(|p| p.campo("name")).and_then(|n| n.texto()).unwrap_or("");
+    let args = params.and_then(|p| p.campo("arguments"));
+    match nombre {
+        "caudal_canal_rectangular" => caudal(args),
+        "tirante_normal_rectangular" => tirante(args),
+        _ => resultado(true, "Herramienta desconocida"),
+    }
+}
+
+/// Lee un argumento numérico y lo pasa a entero con `decimales` cifras.
+fn argumento(args: Option<&Json>, clave: &str, decimales: u32) -> Option<u64> {
+    let texto = args?.campo(clave)?.numero()?;
+    json::escalar(texto, decimales)
+}
+
+fn caudal(args: Option<&Json>) -> String {
+    let base = argumento(args, "base_m", 3);
+    let tirante = argumento(args, "tirante_m", 3);
+    let pendiente = argumento(args, "pendiente", 6);
+    let n = argumento(args, "n_manning", 4);
+    let (base, tirante, pendiente, n) = match (base, tirante, pendiente, n) {
+        (Some(b), Some(y), Some(s), Some(n)) => (b, y, s, n),
+        _ => return resultado(true, "Faltan datos o no son numeros positivos (sin exponentes)."),
+    };
+    match hidraulica::calcular_caudal(base, tirante, pendiente, n) {
+        Some(q_ls) => {
+            let mut t = String::from("Caudal Q = ");
+            t.push_str(&json::decimal(q_ls, 3));
+            t.push_str(" m3/s (");
+            t.push_str(&q_ls.to_string());
+            t.push_str(" L/s, truncado). Datos usados: b = ");
+            t.push_str(&json::decimal(base, 3));
+            t.push_str(" m, y = ");
+            t.push_str(&json::decimal(tirante, 3));
+            t.push_str(" m, S = ");
+            t.push_str(&json::decimal(pendiente, 6));
+            t.push_str(", n = ");
+            t.push_str(&json::decimal(n, 4));
+            t.push('.');
+            resultado(false, &t)
+        }
+        None => resultado(true, "Datos fuera de rango: b 0.001-20 m, y 0-10 m, S 0.000001-0.2, n 0.005-0.05."),
+    }
+}
+
+fn tirante(args: Option<&Json>) -> String {
+    let base = argumento(args, "base_m", 3);
+    let pendiente = argumento(args, "pendiente", 6);
+    let n = argumento(args, "n_manning", 4);
+    let q = argumento(args, "caudal_m3s", 3); // en L/s
+    let (base, pendiente, n, q) = match (base, pendiente, n, q) {
+        (Some(b), Some(s), Some(n), Some(q)) => (b, s, n, q),
+        _ => return resultado(true, "Faltan datos o no son numeros positivos (sin exponentes)."),
+    };
+    match hidraulica::calcular_tirante(base, pendiente, n, q) {
+        Some(y_mm) => {
+            let mut t = String::from("Tirante normal yn = ");
+            t.push_str(&json::decimal(y_mm, 3));
+            t.push_str(" m (el menor tirante, al milimetro, cuyo caudal llega a ");
+            t.push_str(&json::decimal(q, 3));
+            t.push_str(" m3/s).");
+            resultado(false, &t)
+        }
+        None => resultado(
+            true,
+            "Sin solucion: datos fuera de rango o el caudal no se alcanza ni con 10 m de tirante.",
+        ),
+    }
+}
+
+fn resultado(es_error: bool, texto: &str) -> String {
+    let mut s = String::from("{\"content\":[{\"type\":\"text\",\"text\":");
+    s.push_str(&json::entre_comillas(texto));
+    s.push_str("}],\"isError\":");
+    s.push_str(if es_error { "true" } else { "false" });
+    s.push('}');
+    s
+}
+
+fn exito(id: &str, resultado: &str) -> String {
+    let mut s = String::from("{\"jsonrpc\":\"2.0\",\"id\":");
+    s.push_str(id);
+    s.push_str(",\"result\":");
+    s.push_str(resultado);
+    s.push('}');
+    s
+}
+
+fn error(id: &str, codigo: i32, mensaje: &str) -> String {
+    let mut s = String::from("{\"jsonrpc\":\"2.0\",\"id\":");
+    s.push_str(id);
+    s.push_str(",\"error\":{\"code\":");
+    s.push_str(&codigo.to_string());
+    s.push_str(",\"message\":");
+    s.push_str(&json::entre_comillas(mensaje));
+    s.push_str("}}");
+    s
+}
