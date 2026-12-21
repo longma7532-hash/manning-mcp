@@ -6,6 +6,8 @@ mod mcp;
 
 use std::io::{self, Write};
 
+#[unconfined]
+#[partial]
 fn main() {
     let entrada = io::stdin();
     let mut linea = String::new();
