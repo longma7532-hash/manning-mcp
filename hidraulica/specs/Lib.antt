@@ -1,0 +1,51 @@
+-- Vocabulario de los contratos de `hidraulica`. Nada de esto se ejecuta:
+-- son las definiciones matemáticas contra las que se prueba el código.
+
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, None, Option, Some, false, true, ℕ, ⊤, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌↔◌, ◌≡◌, ◌≤◌
+
+-- Raíces enteras: la mayor r que no se pasa. Determinan r de forma única.
+abbrev pub EsRaizCuadrada : ℕ → ℕ → Type 0
+EsRaizCuadrada x r = (r * r ≤ x) × (x < (r + 1) * (r + 1))
+
+abbrev pub EsRaizCubica : ℕ → ℕ → Type 0
+EsRaizCubica x r = (r * r * r ≤ x) × (x < (r + 1) * (r + 1) * (r + 1))
+
+-- Rangos de diseño (mismos valores que las constantes de src/lib.rt):
+-- base 1 mm a 20 m, pendiente 1 a 200 000 ppm, n de 0.0050 a 0.0500, tirante hasta 10 m.
+abbrev pub EnRangoCanal : ℕ → ℕ → ℕ → Type 0
+EnRangoCanal b s n = (1 ≤ b) × (b ≤ 20000) × (1 ≤ s) × (s ≤ 200000) × (50 ≤ n) × (n ≤ 500)
+
+abbrev pub EnRango : ℕ → ℕ → ℕ → ℕ → Type 0
+EnRango b y s n = EnRangoCanal b s n × (y ≤ 10000)
+
+-- Geometría de la sección rectangular, en mm y mm².
+abbrev pub area : ℕ → ℕ → ℕ
+area b y = b * y
+
+abbrev pub perimetro : ℕ → ℕ → ℕ
+perimetro b y = b + 2 * y
+
+-- R²·10⁶, con R = A/P en mm.
+abbrev pub radio2_e6 : ℕ → ℕ → ℕ
+radio2_e6 b y = (area b y * area b y * 1000000) / (perimetro b y * perimetro b y)
+
+-- q es el caudal de Manning en L/s, truncado: q = ⌊A·c·r / (10⁹·n)⌋,
+-- con c = ⌊∛(R²·10⁶)⌋ y r = ⌊√(S·10⁶)⌋.
+abbrev pub EsCaudal : ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+EsCaudal b y s n q =
+    (c : ℕ) × (r : ℕ)
+    × EsRaizCubica (radio2_e6 b y) c
+    × EsRaizCuadrada (s * 1000000) r
+    × (q ≡ (area b y * c * r) / (1000000000 * n))
+
+-- `Some y`: y es el menor tirante (en mm) cuyo caudal llega al objetivo t.
+-- `None`: ni con el tirante máximo se llega.
+abbrev pub EsTiranteNormal : ℕ → ℕ → ℕ → ℕ → Option ℕ → Type 0
+EsTiranteNormal b s n t (Some y) =
+    (1 ≤ y) × (y ≤ 10000)
+    × ((q : ℕ) → EsCaudal b y s n q → t ≤ q)
+    × ((q : ℕ) → EsCaudal b (y - 1) s n q → q < t)
+EsTiranteNormal b s n t None =
+    (q : ℕ) → EsCaudal b 10000 s n q → q < t

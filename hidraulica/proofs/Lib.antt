@@ -1,0 +1,15 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+-- La táctica por defecto intenta cada objetivo que no se responde a mano.
+-- Lo que deje abierto, la compilación lo imprime con sus hechos conocidos.
+--
+-- Lemas que harán falta (ver README, "Qué falta probar"):
+--   1. Unicidad de raíces: EsRaizCuadrada x r → EsRaizCuadrada x r' → r ≡ r'
+--      (y lo mismo para EsRaizCubica). Con eso, EsCaudal es una función y la
+--      invariante de `tirante_normal` pasa de una vuelta a la siguiente.
+--   2. Cota del radio: b·y·b·y·10⁶ / ((b+2y)²) ≤ y²·10⁶ ≤ 10¹⁴.
+--   3. Caudal(0) = 0, para arrancar la bisección del tirante.
+-- Cada lema va `pub`, arriba de la regla, y se suma a `default_tactic`.
+
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic

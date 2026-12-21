@@ -1,0 +1,9 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# Núcleo verificado: cada función lleva su contrato y la compilación falla
+# si alguna prueba no cierra.
+rattle_library(
+    name = "hidraulica",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)

@@ -1,0 +1,12 @@
+"""Servidor MCP con un núcleo hidráulico verificado en Rattle."""
+
+module(name = "manning_mcp", version = "0.1.0")
+
+bazel_dep(name = "rattle")
+
+# Ruta a la carpeta `rattle/` dentro de tu clon de github.com/anthropics/rattle.
+# Ejemplo: si clonaste el repo junto a este proyecto, queda "../rattle/rattle".
+local_path_override(
+    module_name = "rattle",
+    path = "../rattle/rattle",
+)

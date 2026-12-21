@@ -1,0 +1,40 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+-- Invariantes y medidas de los bucles. Cada `while` se llama como la primera
+-- variable de su condición (`bajo`). Si el compilador pide otro nombre,
+-- copia el que imprime: nunca lo adivines.
+
+from Rattle.hidraulica.crate.given use raiz_cuadrada-given, raiz_cubica-given, tirante_normal-given
+from Rattle.hidraulica.specs use EsCaudal
+from RattleGenerated.Prelude use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≡◌, ◌≤◌
+
+abbrev pub raiz_cuadrada {𝓁} : raiz_cuadrada-given {𝓁, _}
+raiz_cuadrada = record {
+  loop-bajo = λ now.
+      (now.bajo * now.bajo ≤ now.x)
+      × (now.x < now.alto * now.alto)
+      × (now.bajo < now.alto)
+      × (now.alto ≤ 4294967296);
+  loop-bajo-measure = λ now. now.alto - now.bajo;
+}
+
+abbrev pub raiz_cubica {𝓁} : raiz_cubica-given {𝓁, _}
+raiz_cubica = record {
+  loop-bajo = λ now.
+      (now.bajo * now.bajo * now.bajo ≤ now.x)
+      × (now.x < now.alto * now.alto * now.alto)
+      × (now.bajo < now.alto)
+      × (now.alto ≤ 4194304);
+  loop-bajo-measure = λ now. now.alto - now.bajo;
+}
+
+abbrev pub tirante_normal {𝓁} : tirante_normal-given {𝓁, _}
+tirante_normal = record {
+  loop-bajo = λ now.
+      ((q : ℕ) → EsCaudal now.base_mm now.bajo now.pendiente_ppm now.n_diezmil q → q < now.caudal_ls)
+      × ((q : ℕ) → EsCaudal now.base_mm now.alto now.pendiente_ppm now.n_diezmil q → now.caudal_ls ≤ q)
+      × (now.bajo < now.alto)
+      × (now.alto ≤ 10000);
+  loop-bajo-measure = λ now. now.alto - now.bajo;
+}

@@ -1,0 +1,142 @@
+//! Núcleo hidráulico verificado: ecuación de Manning para canales rectangulares.
+//!
+//! Todo se calcula con enteros de punto fijo, así que no hay NaN ni redondeos de
+//! punto flotante que probar. Unidades:
+//!
+//! | Magnitud   | Unidad entera            | Ejemplo                 |
+//! |------------|--------------------------|-------------------------|
+//! | base, y    | milímetros               | 1.25 m  -> 1250         |
+//! | pendiente  | partes por millón (ppm)  | 0.001   -> 1000         |
+//! | n Manning  | diezmilésimas            | 0.013   -> 130          |
+//! | caudal     | litros por segundo       | 0.4826 m³/s -> 482      |
+//!
+//! Fórmula (Q en L/s, truncado hacia abajo):
+//!
+//!   c = ⌊∛(R²·10⁶)⌋      = 100·R^(2/3)  con R en mm
+//!   s = ⌊√(S·10⁶)⌋       = 10⁶·√S       con S en ppm
+//!   Q = ⌊A·c·s / (10⁹·n)⌋
+
+#![targets("x86_64-linux")]
+#![total]
+
+pub const BASE_MAX_MM: u64 = 20_000;
+pub const TIRANTE_MAX_MM: u64 = 10_000;
+pub const PENDIENTE_MAX_PPM: u64 = 200_000;
+pub const N_MIN: u64 = 50;
+pub const N_MAX: u64 = 500;
+
+/// El mayor `r` con `r·r ≤ x`, por bisección.
+pub fn raiz_cuadrada(x: u64) -> u64
+    ensures { specs.EsRaizCuadrada x result }
+{
+    // Invariante: bajo² ≤ x < alto². Como alto ≤ 2³², medio² cabe en u64.
+    let mut bajo: u64 = 0;
+    let mut alto: u64 = 4_294_967_296;
+    while bajo + 1 < alto {
+        let medio = bajo + (alto - bajo) / 2;
+        if medio * medio <= x {
+            bajo = medio;
+        } else {
+            alto = medio;
+        }
+    }
+    bajo
+}
+
+/// El mayor `r` con `r·r·r ≤ x`, por bisección. El cubo se calcula en u128.
+pub fn raiz_cubica(x: u64) -> u64
+    ensures { specs.EsRaizCubica x result }
+{
+    // Invariante: bajo³ ≤ x < alto³, con alto ≤ 2²² (2⁶⁶ > u64::MAX).
+    let mut bajo: u64 = 0;
+    let mut alto: u64 = 4_194_304;
+    while bajo + 1 < alto {
+        let medio = bajo + (alto - bajo) / 2;
+        let m = medio as u128;
+        if m * m * m <= x as u128 {
+            bajo = medio;
+        } else {
+            alto = medio;
+        }
+    }
+    bajo
+}
+
+/// Caudal de un canal rectangular por Manning, en L/s.
+pub fn caudal_rectangular(base_mm: u64, tirante_mm: u64, pendiente_ppm: u64, n_diezmil: u64) -> u64
+    requires { specs.EnRango base_mm tirante_mm pendiente_ppm n_diezmil }
+    ensures { specs.EsCaudal base_mm tirante_mm pendiente_ppm n_diezmil result }
+{
+    let area = base_mm * tirante_mm; // mm², a lo más 2·10⁸
+    let perimetro = base_mm + 2 * tirante_mm; // mm, al menos 1
+    let a = area as u128;
+    let p = perimetro as u128;
+
+    // R = A/P ≤ y ≤ 10⁴ mm, así que R²·10⁶ ≤ 10¹⁴ y cabe en u64.
+    let radio2_e6 = (a * a * 1_000_000) / (p * p);
+    prove! { radio2_e6 ≤ 100000000000000 };
+
+    let c = raiz_cubica(radio2_e6 as u64);
+    let s = raiz_cuadrada(pendiente_ppm * 1_000_000);
+
+    // A·c·s ≤ 2·10⁸ · 46 416 · 447 214 ≈ 4,2·10¹⁸: holgado en u128.
+    let q = (a * (c as u128) * (s as u128)) / (1_000_000_000 * (n_diezmil as u128));
+    q as u64
+}
+
+/// Versión sin precondición, para quien llama desde fuera (el servidor):
+/// revisa los rangos y responde `None` si algún dato no es razonable.
+pub fn calcular_caudal(base_mm: u64, tirante_mm: u64, pendiente_ppm: u64, n_diezmil: u64) -> Option<u64>
+    ensures valor { (q : ℕ) → result ≡ Some q → specs.EsCaudal base_mm tirante_mm pendiente_ppm n_diezmil q }
+    ensures fuera { result ≡ None → ¬ specs.EnRango base_mm tirante_mm pendiente_ppm n_diezmil }
+{
+    if !canal_en_rango(base_mm, pendiente_ppm, n_diezmil) || tirante_mm > TIRANTE_MAX_MM {
+        return None;
+    }
+    Some(caudal_rectangular(base_mm, tirante_mm, pendiente_ppm, n_diezmil))
+}
+
+/// El menor tirante (mm) cuyo caudal alcanza `caudal_ls`, por bisección.
+///
+/// No hace falta probar que el caudal crece con el tirante: la bisección solo
+/// mantiene `Q(bajo) < objetivo ≤ Q(alto)`, y eso basta para el contrato.
+pub fn tirante_normal(base_mm: u64, pendiente_ppm: u64, n_diezmil: u64, caudal_ls: u64) -> Option<u64>
+    requires { specs.EnRangoCanal base_mm pendiente_ppm n_diezmil × (1 ≤ caudal_ls) }
+    ensures { specs.EsTiranteNormal base_mm pendiente_ppm n_diezmil caudal_ls result }
+{
+    if caudal_rectangular(base_mm, TIRANTE_MAX_MM, pendiente_ppm, n_diezmil) < caudal_ls {
+        return None;
+    }
+    let mut bajo: u64 = 0; // Q(0) = 0 < objetivo
+    let mut alto: u64 = TIRANTE_MAX_MM;
+    while bajo + 1 < alto {
+        let medio = bajo + (alto - bajo) / 2;
+        if caudal_rectangular(base_mm, medio, pendiente_ppm, n_diezmil) < caudal_ls {
+            bajo = medio;
+        } else {
+            alto = medio;
+        }
+    }
+    Some(alto)
+}
+
+/// Versión sin precondición de `tirante_normal`.
+pub fn calcular_tirante(base_mm: u64, pendiente_ppm: u64, n_diezmil: u64, caudal_ls: u64) -> Option<u64>
+    ensures valor { (y : ℕ) → result ≡ Some y → specs.EsTiranteNormal base_mm pendiente_ppm n_diezmil caudal_ls (Some y) }
+{
+    if !canal_en_rango(base_mm, pendiente_ppm, n_diezmil) || caudal_ls < 1 {
+        return None;
+    }
+    tirante_normal(base_mm, pendiente_ppm, n_diezmil, caudal_ls)
+}
+
+fn canal_en_rango(base_mm: u64, pendiente_ppm: u64, n_diezmil: u64) -> bool
+    ensures { result ≡ true ↔ specs.EnRangoCanal base_mm pendiente_ppm n_diezmil }
+{
+    base_mm >= 1
+        && base_mm <= BASE_MAX_MM
+        && pendiente_ppm >= 1
+        && pendiente_ppm <= PENDIENTE_MAX_PPM
+        && n_diezmil >= N_MIN
+        && n_diezmil <= N_MAX
+}
