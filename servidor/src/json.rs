@@ -119,6 +119,14 @@ fn hex(d: u32) -> char {
     digitos[(d % 16) as usize] as char
 }
 
+fn es_cifra(b: u8) -> bool {
+    b >= b'0' && b <= b'9'
+}
+
+fn es_cifra_en(b: &[u8], i: usize) -> bool {
+    i < b.len() && es_cifra(b[i])
+}
+
 /// "1.25" con 3 decimales -> 1250. Redondea a la mitad hacia arriba.
 /// Rechaza negativos, exponentes y textos que no sean números.
 pub fn escalar(numero: &str, decimales: u32) -> Option<u64> {
@@ -138,7 +146,7 @@ pub fn escalar(numero: &str, decimales: u32) -> Option<u64> {
                 return None;
             }
             en_fraccion = true;
-        } else if b >= b'0' && b <= b'9' {
+        } else if es_cifra(b) {
             vio_cifra = true;
             let d = (b - b'0') as u64;
             if !en_fraccion {
@@ -197,26 +205,25 @@ pub fn decimal(valor: u64, decimales: u32) -> String {
 /// Así un `id` mal escrito no se devuelve tal cual en la respuesta.
 fn numero_valido(b: &[u8]) -> bool {
     let mut i = 0;
-    let es_cifra = |i: usize| i < b.len() && b[i] >= b'0' && b[i] <= b'9';
     if i < b.len() && b[i] == b'-' {
         i += 1;
     }
-    if !es_cifra(i) {
+    if !es_cifra_en(b, i) {
         return false;
     }
     if b[i] == b'0' {
         i += 1;
     } else {
-        while es_cifra(i) {
+        while es_cifra_en(b, i) {
             i += 1;
         }
     }
     if i < b.len() && b[i] == b'.' {
         i += 1;
-        if !es_cifra(i) {
+        if !es_cifra_en(b, i) {
             return false;
         }
-        while es_cifra(i) {
+        while es_cifra_en(b, i) {
             i += 1;
         }
     }
@@ -225,10 +232,10 @@ fn numero_valido(b: &[u8]) -> bool {
         if i < b.len() && (b[i] == b'+' || b[i] == b'-') {
             i += 1;
         }
-        if !es_cifra(i) {
+        if !es_cifra_en(b, i) {
             return false;
         }
-        while es_cifra(i) {
+        while es_cifra_en(b, i) {
             i += 1;
         }
     }
@@ -288,7 +295,7 @@ impl<'a> Lector<'a> {
     fn numero(&mut self) -> Option<Json> {
         let inicio = self.pos;
         while let Some(b) = self.mirar() {
-            if (b >= b'0' && b <= b'9') || b == b'-' || b == b'+' || b == b'.' || b == b'e' || b == b'E' {
+            if es_cifra(b) || b == b'-' || b == b'+' || b == b'.' || b == b'e' || b == b'E' {
                 self.pos += 1;
             } else {
                 break;
