@@ -6,6 +6,7 @@ from RattleGenerated.Prelude use
     Bool, List, None, Option, Some, false, inl, inr, refl, true, ℕ, ⊤,
     ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌↔◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
 from std.Path use ap, subst, sym, ◌∙◌
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
 from Rattle.hidraulica.specs use
     EnRango, EnRangoCanal, EsCaudal, EsRaizCuadrada, EsRaizCubica, EsTiranteNormal,
     area, perimetro, radio2_e6
@@ -93,9 +94,6 @@ sqrt-bound s r hs hr =
           let m : 447214 * 447214 ≤ r * r = sq-mono 447214 r omega in
           absurd (omega (m, hr.0, hs))
       | inr le ↦ le ]
-
--- Táctica por defecto para todo lo que no se responde explícitamente.
-pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
 
 -- === Respuestas a los 7 objetivos abiertos ===
 
