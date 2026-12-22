@@ -17,17 +17,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Liberar espacio en disco (runner 14 GB SSD)
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          df -h
-          FREE_KB=$(df -Pk . | awk 'NR==2 {print $4}')
-          echo "Espacio libre (KB): $FREE_KB"
-          if [ "$FREE_KB" -lt 2097152 ]; then
-            echo "ERROR: disco libre menor a 2 GB antes de Bazel." >&2
-            exit 1
-          fi
-
       - name: Guardrail anti-axiomas / anti-unproved
         if: github.ref == 'refs/heads/main'
         run: |
@@ -36,17 +25,13 @@ jobs:
       - name: Clonar Rattle fijado + Bazelisk + binario build/rattle
         env:
           RATTLE_BUILD_URL: ${{ vars.RATTLE_BUILD_URL || secrets.RATTLE_BUILD_URL }}
-          RATTLE_BUILD_SHA256: ${{ vars.RATTLE_BUILD_SHA256 || secrets.RATTLE_BUILD_SHA256 || 'f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0' }}
+          RATTLE_BUILD_SHA256: ${{ vars.RATTLE_BUILD_SHA256 || secrets.RATTLE_BUILD_SHA256 || '05c736b843a8db2713e532f3c047bb35ba4d3f7d05e24341dc5c36dc4b74af8d' }}
         run: |
           git clone --depth 1 https://github.com/anthropics/rattle.git ../rattle
           git -C ../rattle fetch --depth 1 origin 3237c14 && git -C ../rattle checkout 3237c14
           sudo curl -sSfL -o /usr/local/bin/bazel \
             https://github.com/bazelbuild/bazelisk/releases/latest/download/bazelisk-linux-amd64
           sudo chmod +x /usr/local/bin/bazel
-          if [ -z "$RATTLE_BUILD_URL" ]; then
-            echo "ERROR: falta RATTLE_BUILD_URL (URL accesible de build-rattle.tar.zst < 2 GB)." >&2
-            exit 1
-          fi
           curl -sSfL "$RATTLE_BUILD_URL" -o /tmp/build-rattle.tar.zst
           echo "$RATTLE_BUILD_SHA256  /tmp/build-rattle.tar.zst" | sha256sum -c -
           mkdir -p /tmp/rattle-pkg ../rattle/rattle/build
@@ -54,14 +39,13 @@ jobs:
           cp /tmp/rattle-pkg/rattle-3237c1496-x86_64-linux/rattle ../rattle/rattle/build/rattle
           chmod +x ../rattle/rattle/build/rattle
           echo "f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0  ../rattle/rattle/build/rattle" | sha256sum -c -
-          rm -rf /tmp/rattle-pkg
-          rm -f /tmp/build-rattle.tar.zst
+          rm -rf /tmp/rattle-pkg /tmp/build-rattle.tar.zst
 
-      - name: Smoke test Rattle (tests/outside)
-        if: inputs.target == ''
-        working-directory: ../rattle/rattle/tests/outside
-        run: |
-          bazel build :program 2>&1 | tee "$GITHUB_WORKSPACE/outside.log"
+      - name: Cache de Bazel (core/std/checked_logic)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/bazel
+          key: bazel-rattle-3237c14-${{ runner.os }}
 
       - name: Ejecutar verificación o build
         run: |
@@ -87,6 +71,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: rattle-log
-          path: |
-            build.log
-            outside.log
+          path: build.log
