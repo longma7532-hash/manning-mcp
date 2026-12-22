@@ -2,6 +2,7 @@ from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 
 from Prim.Native.Nat use suc, zero
+from native.Nat use div-le_of_le-mul, mul-le-mul
 from RattleGenerated.Prelude use
     Bool, List, None, Option, Some, false, inl, inr, refl, true, ℕ, ⊤,
     ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌↔◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
@@ -25,11 +26,8 @@ pub sq-mono : (a b : ℕ) → a ≤ b → a * a ≤ b * b
 sq-mono a b h = grind
 
 pub cube-mono : (a b : ℕ) → a ≤ b → (a * a) * a ≤ (b * b) * b
-cube-mono a b h =
-    let s : a * a ≤ b * b = sq-mono a b h in
-    let step1 : (a * a) * a ≤ (b * b) * a = grind (s) in
-    let step2 : (b * b) * a ≤ (b * b) * b = grind (h) in
-    omega (step1, step2)
+cube-mono a b h = mul-le-mul (sq-mono a b h) h
+
 
 pub sqrt-unique : (x r r' : ℕ) → EsRaizCuadrada x r → EsRaizCuadrada x r' → r ≡ r'
 sqrt-unique x r r' h1 h2 =
@@ -74,14 +72,13 @@ caudal-zero b s n q (c, r, _, _, hq) =
 pub radio2-bound : (b y : ℕ) → 1 ≤ b → y ≤ 10000 → radio2_e6 b y ≤ 100000000000000
 radio2-bound b y hb hy =
     let p : ℕ = b + 2 * y in
-    let p2-pos : 1 ≤ p * p = grind (hb) in
     let a-le : b * y ≤ p * y = grind (hb) in
     let a2-le : (b * y) * (b * y) ≤ (p * y) * (p * y) = sq-mono (b * y) (p * y) a-le in
     let py-eq : (p * y) * (p * y) ≡ (p * p) * (y * y) = grind in
     let y2-le : y * y ≤ 100000000 = sq-mono y 10000 hy in
     let rhs-le : (p * p) * ((y * y) * 1000000) ≤ (p * p) * 100000000000000 = grind (y2-le) in
     let num-le : ((b * y) * (b * y)) * 1000000 ≤ (p * p) * 100000000000000 = grind (a2-le, py-eq, rhs-le) in
-    grind (num-le, p2-pos)
+    div-le_of_le-mul (p * p) num-le
 
 pub cbrt-bound : (x c : ℕ) → x ≤ 100000000000000 → EsRaizCubica x c → c ≤ 46416
 cbrt-bound x c hx hc =
