@@ -61,6 +61,13 @@ jobs:
             bazel build "$TARGET" 2>&1 | tee build.log
           fi
 
+      - name: Probar binario servidor contra casos de referencia
+        if: inputs.target == '//servidor' || inputs.target == '//servidor:servidor'
+        run: |
+          ./bazel-bin/servidor/servidor < pruebas/sesion.jsonl > /tmp/respuestas.jsonl
+          diff -u pruebas/respuestas_esperadas.jsonl /tmp/respuestas.jsonl
+          echo "OK: las 8 respuestas coinciden."
+
       - name: Comprobar ausencia de axiomas en el log
         if: inputs.only == ''
         run: |
