@@ -73,11 +73,15 @@ caudal-zero b s n q (c, r, _, _, hq) =
 
 pub radio2-bound : (b y : ℕ) → 1 ≤ b → y ≤ 10000 → radio2_e6 b y ≤ 100000000000000
 radio2-bound b y hb hy =
-    let a-le : b * y ≤ (b + 2 * y) * y = grind (hb) in
-    let a2-le : (b * y) * (b * y) ≤ ((b + 2 * y) * y) * ((b + 2 * y) * y) = sq-mono (b * y) ((b + 2 * y) * y) a-le in
-    let num-le : ((b * y) * (b * y)) * 1000000 ≤ (((b + 2 * y) * y) * ((b + 2 * y) * y)) * 1000000 = grind (a2-le) in
+    let p : ℕ = b + 2 * y in
+    let p2-pos : 1 ≤ p * p = grind (hb) in
+    let a-le : b * y ≤ p * y = grind (hb) in
+    let a2-le : (b * y) * (b * y) ≤ (p * y) * (p * y) = sq-mono (b * y) (p * y) a-le in
+    let py-eq : (p * y) * (p * y) ≡ (p * p) * (y * y) = grind in
     let y2-le : y * y ≤ 100000000 = sq-mono y 10000 hy in
-    grind (num-le, y2-le, hb)
+    let rhs-le : (p * p) * ((y * y) * 1000000) ≤ (p * p) * 100000000000000 = grind (y2-le) in
+    let num-le : ((b * y) * (b * y)) * 1000000 ≤ (p * p) * 100000000000000 = grind (a2-le, py-eq, rhs-le) in
+    grind (num-le, p2-pos)
 
 pub cbrt-bound : (x c : ℕ) → x ≤ 100000000000000 → EsRaizCubica x c → c ≤ 46416
 cbrt-bound x c hx hc =
