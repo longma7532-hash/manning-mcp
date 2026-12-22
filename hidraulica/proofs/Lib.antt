@@ -27,7 +27,9 @@ sq-mono a b h = grind
 pub cube-mono : (a b : ℕ) → a ≤ b → (a * a) * a ≤ (b * b) * b
 cube-mono a b h =
     let s : a * a ≤ b * b = sq-mono a b h in
-    grind (s)
+    let step1 : (a * a) * a ≤ (b * b) * a = grind (s) in
+    let step2 : (b * b) * a ≤ (b * b) * b = grind (h) in
+    omega (step1, step2)
 
 pub sqrt-unique : (x r r' : ℕ) → EsRaizCuadrada x r → EsRaizCuadrada x r' → r ≡ r'
 sqrt-unique x r r' h1 h2 =
