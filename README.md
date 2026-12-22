@@ -23,7 +23,7 @@ manning-mcp/
 │       └── Lib.antt          táctica por defecto y lemas pendientes
 ├── servidor/                 CAPA MCP (dialecto Rust: probada segura, sin spec)
 │   └── src/
-│       ├── main.rs           bucle stdin → stdout
+│       ├── main.rt           bucle stdin → stdout (`#![dialect(Rust)]`)
 │       ├── mcp.rs            initialize, tools/list, tools/call, ping
 │       └── json.rs           JSON mínimo, números → enteros de punto fijo
 └── pruebas/
@@ -86,12 +86,14 @@ claude mcp add manning -- /ruta/a/manning-mcp/bazel-bin/servidor/servidor
 
 Luego pregunta, por ejemplo: *"¿Qué caudal lleva un canal rectangular de 1.2 m de base, 0.6 m de tirante, pendiente 0.002 y n = 0.014?"*
 
-## Qué falta probar (etapa 1)
+## Etapa 1 (completada)
 
-1. **Unicidad de raíces**: `EsRaizCuadrada x r → EsRaizCuadrada x r' → r ≡ r'`, y lo mismo para la cúbica. Con eso `EsCaudal` es una función y la invariante de `tirante_normal` pasa de una vuelta a la siguiente.
-2. **Cota del radio**: `(by)²·10⁶ / (b+2y)² ≤ y²·10⁶ ≤ 10¹⁴`, para el `prove!` de `caudal_rectangular`.
-3. **Q(0) = 0**, para arrancar la bisección del tirante.
-4. Revisar los nombres que genera el compilador (`loop-bajo`, `raiz_cuadrada-given`, etc.): si alguno difiere, copiarlo de la salida.
+Todos los objetivos abiertos de `hidraulica` están cerrados sin axiomas ni `proved = False`:
+
+1. **Unicidad de raíces**: `sqrt-unique` y `cbrt-unique` probados (`EsRaizCuadrada` y `EsRaizCubica` determinan la raíz de forma única).
+2. **Monotonicidad y cota del radio**: `cube-mono` cerrado con `mul-le-mul` y `radio2-bound` cerrado con `div-le_of_le-mul` (ambos de `native.Nat`).
+3. **Arranque de bisección**: `caudal-zero` probado para `Q(0) = 0`.
+4. **Verificación completa en CI**: `//hidraulica:hidraulica`, `//servidor:servidor` y las 8 respuestas de `pruebas/sesion.jsonl` pasan en GitHub Actions (`ubuntu-24.04`).
 
 Rattle trae una Agent Skill (`skills/rattle/SKILL.md`) pensada para que Claude cierre estos objetivos contigo.
 
@@ -104,4 +106,8 @@ Rattle trae una Agent Skill (`skills/rattle/SKILL.md`) pensada para que Claude c
 
 ## Estado
 
-Escrito contra el repo de Rattle del 17 de diciembre de 2026. **Todavía no se compiló con Rattle.** Lo que sí se probó: una copia en Rust estándar del mismo código compila sin avisos, la sesión de prueba da las respuestas de `respuestas_esperadas.jsonl`, y 12 000 mensajes mal formados recibieron todos una respuesta JSON válida, sin una sola caída.
+Verificado de punta a punta en GitHub Actions (`ubuntu-24.04`, Bazel 9.3.1, Rattle fijado en `3237c14`) sin axiomas en el código ni en `build.log`:
+
+- **`//hidraulica:hidraulica`** (`main`, commit `be76307`, run `50959110439`): `contracts`, `theorem` y `typing` aprobados (`51` acciones, `19` *cache hits*, `400.7 s`). Es el target por defecto en cada `push` en `.github/workflows/rattle-verify.yml`.
+- **`//servidor:servidor`** (`main`, commit `84ddd94`, revalidado en `81971c8`): `Checking the verdict of //servidor:servidor` aprobado y binario `bazel-bin/servidor/servidor` compilado con `o3 = True` (`46` acciones, `19` *cache hits*). Se renombró `servidor/src/main.rs` a `main.rt` con `#![dialect(Rust)]` por los atributos `#[unconfined]` y `#[partial]`.
+- **Pruebas funcionales MCP** (`main`, commit `81971c8`): `./bazel-bin/servidor/servidor < pruebas/sesion.jsonl` comparado con `diff -u` contra `pruebas/respuestas_esperadas.jsonl` → `OK: las 8 respuestas coinciden.`
