@@ -5,7 +5,7 @@ on:
     inputs:
       target:
         description: "Objetivo Bazel (ej. //hidraulica:hidraulica.dev o //servidor)"
-        default: "//hidraulica:hidraulica.dev"
+        default: "//hidraulica:hidraulica"
       only:
         description: "Prefijo para .dev -- --only (opcional)"
         default: ""
@@ -50,7 +50,7 @@ jobs:
       - name: Ejecutar verificación o build
         run: |
           set -o pipefail
-          TARGET="${{ inputs.target || '//hidraulica:hidraulica.dev' }}"
+          TARGET="${{ inputs.target || '//hidraulica:hidraulica' }}"
           if [[ "$TARGET" == *.dev ]]; then
             if [ -n "${{ inputs.only }}" ]; then
               bazel run "$TARGET" -- --only "${{ inputs.only }}" 2>&1 | tee build.log
