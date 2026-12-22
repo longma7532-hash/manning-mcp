@@ -1,6 +1,8 @@
 //! Servidor MCP por stdio: lee un mensaje JSON-RPC por línea y responde otro.
 //! Los avisos y errores internos van a stderr, nunca a stdout.
 
+#![dialect(Rust)]
+
 mod json;
 mod mcp;
 
