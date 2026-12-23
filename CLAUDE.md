@@ -15,7 +15,7 @@ formalmente con Rattle** (`#![total]`, contratos `requires`/`ensures` probados e
 aritmética entera de punto fijo: mm, ppm, diezmilésimas de n, L/s. No entra ningún `f64`.
 
 Es un proyecto para aprender y para la tesis (comparar contra HCanales/Mcanales), no para firmar
-expedientes. Dueño del repo: `longma7532-hash`; colaborador: Marko (`Amarkprogramer` / `markodev2357`).
+expedientes. Dueño del repo: `longma7532-hash`; colaborador: Marko.
 
 ## Mapa del código
 
@@ -53,7 +53,7 @@ toma 4–6 h con 12 núcleos y 32 GiB, así que en la práctica se usa CI):
 bazel run //hidraulica:hidraulica.dev        # G1: goals abiertos, iterar pruebas
 bazel build //hidraulica:hidraulica          # G2 (~1.5 min en CI con caché)
 bazel build //json_rt:json_rt                # G2 (~1.5 min en CI con caché)
-bazel build //servidor && ./pruebas/probar.sh   # G3: binario + diff de las 8 respuestas
+bazel build //servidor && ./pruebas/probar.sh   # G3: binario + diff contra respuestas_esperadas.jsonl
 ```
 
 En GitHub Actions: `rattle-verify.yml` (manual con `workflow_dispatch` y entrada `target`; en cada
@@ -67,7 +67,7 @@ La fuente de verdad del estado es `PROGRESO.md`; las tareas, `harness/BACKLOG.md
 
 - **Fase 0** (entorno, binario, CI): cerrada.
 - **Etapa 1** `hidraulica`: cerrada sin axiomas.
-- **Servidor MCP** `//servidor:servidor`: verificado, 8/8 respuestas.
+- **Servidor MCP** `//servidor:servidor`: verificado; todas las respuestas de `pruebas/` coinciden.
 - **Fase A** (verdad, memoria, higiene del harness) → **Fase B** (`json_rt` Capa A: `numero_valido`
   verificado, luego `EsNumeroJson` + `escalar`/`decimal` con contrato) → **Fase C** (integración
   MCP, CI por carpeta, casos borde) → **Fase D** (meta-mejoras del harness).

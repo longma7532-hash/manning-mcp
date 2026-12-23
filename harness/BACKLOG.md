@@ -38,7 +38,7 @@
 - [ ] Enlazar `//json_rt` en `servidor/BUILD.bazel` y migrar `servidor/src/json.rs`.
 - [x] Revisar negociación de `protocolVersion` y tipo/validación de `id` en `servidor/src/mcp.rs`; añadir casos de borde (rama `fix/mcp-protocolo-id`, 18 respuestas, G3-local ✅).
 - [x] Correr G3 en CI (`target=//servidor:servidor`) sobre `fix/mcp-protocolo-id`: run `51354154359`, 18/18.
-- [ ] Herramienta desconocida en `tools/call`: hoy responde `isError: true`; MCP sugiere error JSON-RPC `-32602`. Decidir.
+- [x] Herramienta desconocida o `tools/call` sin `name` → error JSON-RPC `-32602` (decidido por Marko; rama `fix/correcciones-32602`, 20 respuestas).
 
 ## Fase D — Meta-mejoras del Harness (iteración continua)
 

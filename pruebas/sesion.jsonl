@@ -16,4 +16,6 @@
 {"jsonrpc":"2.0","id":-1.5e2,"method":"ping"}
 {"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"caudal_canal_rectangular","arguments":{"base_m":2.0,"tirante_m":1.0,"pendiente":0.0005,"n_manning":"0.015"}}}
 {"jsonrpc":"2.0","id":12,"method":"tools/call","params":{"name":"tirante_normal_rectangular","arguments":{"base_m":2.0,"pendiente":0.0005,"n_manning":0.015,"caudal_m3s":1.878}}}
+{"jsonrpc":"2.0","id":13,"method":"tools/call","params":{"name":"caudal_canal_trapezoidal","arguments":{}}}
+{"jsonrpc":"2.0","id":14,"method":"tools/call","params":{"arguments":{"base_m":1.0}}}
 {"esto no es json
