@@ -67,6 +67,12 @@ Cada lección (`L-XXX`) nace de un hecho real del repositorio (commit, log o run
 - **Acción:** Iterar `servidor/` y `pruebas/` con G3-local; usar G3 en CI solo para cerrar. G3-local no reemplaza a G3: Rattle puede rechazar construcciones que `rustc` acepta.
 - **¿Promover?:** Sí, como compuerta en `HARNESS.md` §4 y comando en `AGENTS.md` §5.
 
+### L-013 — Iterar pruebas con `[skip ci]` + `workflow_dispatch`, y enriquecer invariantes con `i-initial`
+- **Contexto:** rama `proof/json-rt-termina-en-cifra` (runs `51356713176` y `51357351494`).
+- **Hallazgo:** Un push con `[skip ci]` en el mensaje no lanza `rattle-verify` ni `harness-guard`; luego se corre `.dev` a mano (~1.5 min con descarga) y solo al final el build completo (~10 min). En el contrato, el registro `now` de cada bucle trae `i-initial`, y con `EsCifraEn b i-initial × (i-initial ≤ i) × (i-initial < i → EsCifraEn b (i - 1))` `auto` cerró `TerminaEnCifra` sin lemas.
+- **Acción:** Para iterar goals, commit con `[skip ci]` y `workflow_dispatch` de `.dev`; el último commit de la rama, sin `[skip ci]`. Usar `i-initial` para hablar de lo que el bucle ya recorrió.
+- **¿Promover?:** No (1ª vez).
+
 ---
 
 ## Plantilla para nuevas lecciones
