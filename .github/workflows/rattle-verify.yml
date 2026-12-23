@@ -9,9 +9,19 @@ on:
       only:
         description: "Prefijo para .dev -- --only (opcional)"
         default: ""
+  schedule:
+    # Lunes 08:23 UTC: los tres objetivos desde cero, sin caché (L-014).
+    - cron: "23 8 * * 1"
+
+# Un push nuevo a una rama cancela la verificación del push anterior. En `main`, en los runs
+# manuales y en el semanal cada run tiene su propio grupo: nunca se cancelan.
+concurrency:
+  group: rattle-verify-${{ (github.event_name != 'push' || github.ref == 'refs/heads/main') && github.run_id || github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  # Fase C / L-008: en cada push se verifica solo lo que tocó el commit.
+  # Fase C / L-008: se verifica solo lo que cambió. En `main`, lo que trajo el push; en otra rama,
+  # todo lo que la rama cambió respecto a `main`, porque el run del push anterior pudo cancelarse.
   # Manual (workflow_dispatch): se verifica exactamente `inputs.target`.
   plan:
     runs-on: ubuntu-24.04
@@ -30,13 +40,17 @@ jobs:
           OBJETIVO_MANUAL: ${{ inputs.target }}
           ANTES: ${{ github.event.before }}
           DESPUES: ${{ github.sha }}
+          RAMA: ${{ github.ref }}
         run: |
           set -euo pipefail
+          if [ "$EVENTO" = "push" ] && [ "$RAMA" != "refs/heads/main" ]; then
+            ANTES=$(git merge-base origin/main "$DESPUES" || true)
+          fi
           if [ "$EVENTO" = "workflow_dispatch" ]; then
             TARGETS=$(python3 -c 'import json,sys; print(json.dumps([sys.argv[1] or "//hidraulica:hidraulica"]))' "$OBJETIVO_MANUAL")
           elif [ -z "$ANTES" ] || [ "$ANTES" = "0000000000000000000000000000000000000000" ] \
                || ! git cat-file -e "$ANTES^{commit}" 2>/dev/null; then
-            echo "Sin commit anterior utilizable (rama nueva o historia reescrita): se verifica todo."
+            echo "Sin commit base utilizable (run semanal o historia reescrita): se verifica todo."
             TARGETS=$(python3 harness/scripts/rattle_targets.py --todo)
           else
             git diff --name-only "$ANTES" "$DESPUES" | tee /tmp/cambios.txt
@@ -82,11 +96,17 @@ jobs:
           echo "f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0  ../rattle/rattle/build/rattle" | sha256sum -c -
           rm -rf /tmp/rattle-pkg /tmp/build-rattle.tar.zst
 
-      - name: Cache de Bazel (core/std/checked_logic)
-        uses: actions/cache@v4
+      # GitHub no deja actualizar una caché ya guardada (L-014). Por eso esta solo se guarda tras un
+      # build completo de //servidor, que incluye los teoremas de core, alloc, heap y std de Rattle.
+      # Si cambia el contenido que debe tener, hay que cambiarle el nombre.
+      - name: Restaurar caché de Bazel (biblioteca de Rattle ya verificada)
+        id: cache
+        if: github.event_name != 'schedule'
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/bazel
-          key: bazel-rattle-3237c14-${{ runner.os }}
+          key: bazel-rattle-3237c14-completa-${{ runner.os }}
+          restore-keys: bazel-rattle-3237c14-${{ runner.os }}
 
       - name: Ejecutar verificación o build
         env:
@@ -115,6 +135,20 @@ jobs:
         if: ${{ !inputs.only }}
         run: |
           ! grep -i '\baxiom' build.log
+
+      - name: Cerrar Bazel antes de guardar la caché
+        id: cerrar
+        if: >-
+          github.event_name != 'schedule' && steps.cache.outputs.cache-hit != 'true' &&
+          (matrix.target == '//servidor' || matrix.target == '//servidor:servidor')
+        run: bazel shutdown
+
+      - name: Guardar caché de Bazel
+        if: steps.cerrar.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/bazel
+          key: bazel-rattle-3237c14-completa-${{ runner.os }}
 
       - name: Nombre del artefacto
         if: always()

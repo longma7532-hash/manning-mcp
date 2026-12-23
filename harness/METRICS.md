@@ -17,6 +17,8 @@ Registro factual de compuertas ejecutadas. Permite comprobar si cada mejora al h
 | 2026-12-23 | `harness/ci-por-carpeta` (PR #4) | push solo de docs | `51356277210` | `5 s` | — | — | 0 | ✅ PASS | `plan` → `[]`, `verify` omitido |
 | 2026-12-23 | `proof/json-rt-termina-en-cifra` | `//json_rt:json_rt.dev` (G1) | `51356713176` | `31.6 s` | 6 | — | 0 | ✅ PASS | `json_rt passes its trial`: sin goals abiertos en el 1er intento |
 | 2026-12-23 | `proof/json-rt-termina-en-cifra` | `//json_rt:json_rt` (G2) | `51357351494` | `608.7 s` | 51 | 19 | 0 | ✅ PASS | `numero_valido` asegura `TerminaEnCifra` |
+| 2026-12-23 | `harness/cache-rattle` | matriz de los 3, caché vieja | `51402610645` | jobs: `10m41s` servidor, `6m48s` json_rt, `9m00s` hidraulica | 46–51 | 19 | 0 | ✅ PASS | Guardó la caché `completa` (~2.2 GB) |
+| 2026-12-23 | `harness/cache-rattle` | los 3, caché completa | `51404919370`, `51404925518`, `51404930316` | jobs: `1m49s` servidor, `1m41s` json_rt, `1m19s` hidraulica | — | 47–53 | 0 | ✅ PASS | `json_rt` sí verificó su código; en los otros dos también salió de la caché |
 
 ## Indicadores objetivo del Harness
 

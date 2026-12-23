@@ -73,6 +73,12 @@ Cada lección (`L-XXX`) nace de un hecho real del repositorio (commit, log o run
 - **Acción:** Para iterar goals, commit con `[skip ci]` y `workflow_dispatch` de `.dev`; el último commit de la rama, sin `[skip ci]`. Usar `i-initial` para hablar de lo que el bucle ya recorrió.
 - **¿Promover?:** No (1ª vez).
 
+### L-014 — Una caché de Actions con nombre fijo queda congelada con lo que tuvo el primer run
+- **Contexto:** `rattle-verify.yml`; caché `bazel-rattle-3237c14-Linux`, guardada por el run `50956993836` (`.dev`).
+- **Hallazgo:** GitHub no actualiza una caché existente (`Cache hit occurred on the primary key ..., not saving cache`). La guardó un `.dev`, sin los teoremas de `core` y `std`, así que cada run los rehacía (~8 de ~10 min). Con una caché guardada tras `//servidor:servidor` completo, los jobs bajan de 7–11 min a menos de 2 (runs `51402610645` y `51404925518`).
+- **Acción:** Guardar la caché solo tras un build completo; si debe cambiar su contenido, cambiarle el nombre. Si se cancelan runs de una rama, elegir objetivos contra `main` y no contra el push anterior: si no, un push solo de docs deja en verde código sin verificar.
+- **¿Promover?:** No (1ª vez).
+
 ---
 
 ## Plantilla para nuevas lecciones
