@@ -3,7 +3,17 @@
 
 use crate::json::{self, Json};
 
+/// Versión preferida: se responde con ella si el cliente pide una que no conocemos.
 const VERSION_PROTOCOLO: &str = "2025-06-18";
+
+/// Versiones de MCP cuyo subconjunto (initialize, tools/list, tools/call, ping)
+/// implementa este servidor sin cambios.
+fn version_soportada(version: &str) -> bool {
+    match version {
+        "2025-06-18" | "2025-03-26" | "2024-11-05" => true,
+        _ => false,
+    }
+}
 
 /// Atiende un mensaje. Las notificaciones (sin `id`) no llevan respuesta.
 pub fn atender(mensaje: &str) -> Option<String> {
@@ -11,10 +21,24 @@ pub fn atender(mensaje: &str) -> Option<String> {
         Some(p) => p,
         None => return Some(error("null", -32700, "JSON inválido")),
     };
+    // JSON-RPC 2.0: un pedido es un objeto. MCP (2025-06-18) no admite lotes.
+    match &pedido {
+        Json::Objeto(_) => {}
+        _ => return Some(error("null", -32600, "Solicitud inválida")),
+    }
+    // MCP exige que el `id` sea texto o número (nunca null); si no, no se puede
+    // devolver tal cual y se responde con id null.
     let id = match pedido.campo("id") {
-        Some(id) => id.escribir(),
+        Some(id) => match id {
+            Json::Numero(_) | Json::Texto(_) => id.escribir(),
+            _ => return Some(error("null", -32600, "Solicitud inválida")),
+        },
         None => return None, // notificación, p. ej. notifications/initialized
     };
+    match pedido.campo("jsonrpc").and_then(|v| v.texto()) {
+        Some("2.0") => {}
+        _ => return Some(error(&id, -32600, "Solicitud inválida")),
+    }
     let metodo = match pedido.campo("method").and_then(|m| m.texto()) {
         Some(m) => m,
         None => return Some(error(&id, -32600, "Falta el método")),
@@ -31,11 +55,13 @@ pub fn atender(mensaje: &str) -> Option<String> {
 }
 
 fn inicializar(params: Option<&Json>) -> String {
-    // Se responde con la versión que pide el cliente, o con la nuestra.
-    let version = params
+    // Negociación de MCP: si el cliente pide una versión que soportamos, se
+    // responde con esa; si no (o no la manda), con la nuestra, y el cliente decide.
+    let pedida = params
         .and_then(|p| p.campo("protocolVersion"))
         .and_then(|v| v.texto())
         .unwrap_or(VERSION_PROTOCOLO);
+    let version = if version_soportada(pedida) { pedida } else { VERSION_PROTOCOLO };
     let mut s = String::from("{\"protocolVersion\":");
     s.push_str(&json::entre_comillas(version));
     s.push_str(",\"capabilities\":{\"tools\":{}},");

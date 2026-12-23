@@ -5,4 +5,14 @@
 {"jsonrpc":"2.0","id":5,"result":{"content":[{"type":"text","text":"Datos fuera de rango: b 0.001-20 m, y 0-10 m, S 0.000001-0.2, n 0.005-0.05."}],"isError":true}}
 {"jsonrpc":"2.0","id":"abc","result":{}}
 {"jsonrpc":"2.0","id":6,"error":{"code":-32601,"message":"Método no soportado"}}
+{"jsonrpc":"2.0","id":7,"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{}},"serverInfo":{"name":"manning-mcp","version":"0.1.0"},"instructions":"Calculos hidraulicos de Manning con un nucleo verificado en Rattle. Unidades SI: metros, m/m, m3/s."}}
+{"jsonrpc":"2.0","id":8,"result":{"protocolVersion":"2025-03-26","capabilities":{"tools":{}},"serverInfo":{"name":"manning-mcp","version":"0.1.0"},"instructions":"Calculos hidraulicos de Manning con un nucleo verificado en Rattle. Unidades SI: metros, m/m, m3/s."}}
+{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Solicitud inválida"}}
+{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Solicitud inválida"}}
+{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Solicitud inválida"}}
+{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Solicitud inválida"}}
+{"jsonrpc":"2.0","id":10,"error":{"code":-32600,"message":"Solicitud inválida"}}
+{"jsonrpc":"2.0","id":-1.5e2,"result":{}}
+{"jsonrpc":"2.0","id":11,"result":{"content":[{"type":"text","text":"Caudal Q = 1.877 m3/s (1877 L/s, truncado). Datos usados: b = 2.000 m, y = 1.000 m, S = 0.000500, n = 0.0150."}],"isError":false}}
+{"jsonrpc":"2.0","id":12,"result":{"content":[{"type":"text","text":"Tirante normal yn = 1.001 m (el menor tirante, al milimetro, cuyo caudal llega a 1.878 m3/s)."}],"isError":false}}
 {"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"JSON inválido"}}
