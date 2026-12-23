@@ -1,0 +1,47 @@
+name: "Iteración de Sprint"
+description: "Planificar y ejecutar un incremento atómico bajo HARNESS v3.0."
+title: "[Sprint] "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: fase
+    attributes:
+      label: "Fase"
+      options:
+        - "Fase A — Verdad y memoria"
+        - "Fase B — json_rt Capa A"
+        - "Fase C — Integración MCP y CI"
+        - "Etapa 3 — Nuevas secciones / Froude"
+    validations:
+      required: true
+  - type: input
+    id: modulo
+    attributes:
+      label: "Módulo / archivos afectados"
+      placeholder: "ej. json_rt/src/lib.rt, json_rt/proofs/Invariants.antt"
+    validations:
+      required: true
+  - type: textarea
+    id: objetivo
+    attributes:
+      label: "Objetivo verificable"
+      description: "Qué cambio concreto queremos lograr (uno solo por iteración)."
+    validations:
+      required: true
+  - type: textarea
+    id: compuerta
+    attributes:
+      label: "Criterio de salida (Compuerta G0–G3)"
+      description: "Comando exacto o workflow que demuestra que la tarea terminó."
+      placeholder: "ej. bazel build //json_rt:json_rt sin axiomas + harness-guard.yml en verde"
+    validations:
+      required: true
+  - type: checkboxes
+    id: reglas
+    attributes:
+      label: "Compromisos"
+      options:
+        - label: "Revisé PROGRESO.md y harness/LESSONS.md antes de empezar."
+          required: true
+        - label: "Sin proved = False, --unproved, axiom ni debilitamiento de contratos."
+          required: true
