@@ -11,7 +11,7 @@
   - `harness/scripts/servidor_local.py` (G3-local): 8/8 respuestas en Rust estándar (`L-012`).
   - `CLAUDE.md`, HARNESS v3.1.0.
 - **Compuertas de esta rama:** G0 local ✅, G3-local ✅. Falta el run de `harness-guard.yml` en CI.
-- **Rama `fix/mcp-protocolo-id`** (encima de la anterior, sin fusionar): `initialize` solo devuelve versiones que soportamos (`2025-06-18`, `2024-11-05`; `2025-03-26` no, porque obliga a recibir lotes); `id` que no es texto ni número, falta de `jsonrpc: "2.0"` o un lote → `-32600`. 10 casos nuevos en `pruebas/` (18 respuestas), dos de ellos contra Manning conocido: `b=2 m, y=1 m, S=0.0005, n=0.015` → `1877 L/s` (flotante `1878.18`, error `0.06 %`) y `yn = 1.001 m` para `1.878 m³/s` (flotante `0.99993 m`). G3-local ✅ 18/18; fuzz local 12 002 mensajes, 0 respuestas inválidas. **Falta G3 en CI** (Rattle podría rechazar algo que `rustc` acepta).
+- **Rama `fix/mcp-protocolo-id`** (encima de la anterior, sin fusionar): `initialize` solo devuelve versiones que soportamos (`2025-06-18`, `2025-03-26`, `2024-11-05`); `id` que no es texto ni número, falta de `jsonrpc: "2.0"` o un lote → `-32600`. 10 casos nuevos en `pruebas/` (18 respuestas), dos de ellos contra Manning conocido: `b=2 m, y=1 m, S=0.0005, n=0.015` → `1877 L/s` (flotante `1878.18`, error `0.06 %`) y `yn = 1.001 m` para `1.878 m³/s` (flotante `0.99993 m`). G3-local ✅ 18/18; fuzz local 12 002 mensajes, 0 respuestas inválidas. **Falta G3 en CI** (Rattle podría rechazar algo que `rustc` acepta).
 - **Bloqueo:** las sesiones de Claude no pueden empujar a este repo hasta que el dueño instale la Claude GitHub App en `longma7532-hash/manning-mcp`. Las ramas viajan como bundle de git.
 
 
