@@ -1,6 +1,6 @@
 name: harness-guard
-# Compuerta G0 del HARNESS (~10 s): higiene del harness, cero axiomas/unproved,
-# JSONL de respuestas válido y línea base matemática de Manning.
+# Compuerta G0 del HARNESS (~30 s): higiene del harness, cero axiomas/unproved,
+# JSONL de respuestas válido, línea base de Manning, enrutado de CI y G3-local.
 on:
   push:
   pull_request:
@@ -22,3 +22,11 @@ jobs:
           python3 pruebas/modelo_referencia.py | tee /tmp/modelo.txt
           grep -q 'Caso base: entero 482 L/s' /tmp/modelo.txt
           grep -q 'Tirante normal para 482 L/s: 500 mm' /tmp/modelo.txt
+
+      - name: rattle_targets.py --probar (enrutado de rattle-verify)
+        run: python3 harness/scripts/rattle_targets.py --probar
+
+      - name: servidor_local.py (G3-local, Rust estándar, sin pruebas formales)
+        run: |
+          rustc --version
+          python3 harness/scripts/servidor_local.py
