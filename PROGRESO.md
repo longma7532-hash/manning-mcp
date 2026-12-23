@@ -1,6 +1,15 @@
 # PROGRESO — manning-mcp (HARNESS v3.1)
 
-## Sesión 2026-12-23 (tarde) — Claude: G0 real, CLAUDE.md y G3-local
+## Estado actual (2026-12-23, noche)
+
+- **`main`:** `15c9383` + este PR. Sin PR abiertos antes de este.
+- **Fusionado hoy en `main`:** PR #2 (CLAUDE.md, G0 real, G3-local), #3 (protocolVersion, id, jsonrpc, lotes), #6 (CI por carpeta del #4 y contrato `TerminaEnCifra` del #5, que se habían fusionado en su rama base) y #7 (caché completa de Rattle, `L-014`).
+- **Módulos:** `hidraulica` CERRADO; `json_rt` verde con `numero_valido` total y `TerminaEnCifra`; `servidor` verificado (G3) con las respuestas de `pruebas/`.
+- **Rama `fix/correcciones-32602` (este PR):** `tools/call` con herramienta desconocida o sin `name` → error JSON-RPC `-32602` (MCP 2025-06-18, server/tools, Error Handling); datos malos de una herramienta existente siguen como `isError: true`. 2 casos nuevos (20 respuestas). CLAUDE.md y README sin conteos fijos de respuestas ni nombres de cuentas.
+- **Siguiente:** Fase B con `EsNumeroJson` (pasos B1–B5 en `harness/BACKLOG.md`), un PR por paso con base `main`.
+
+
+## Sesión 2026-12-23 (tarde) — Claude: G0 real, CLAUDE.md y G3-local (historial; todo fusionado)
 
 - **Base:** `main` en `d0a3124`.
 - **Fase B, `numero_valido`:** CERRADO en CI. `//json_rt:json_rt` verde en run `51254881201` (`d0a3124`, `556.6 s`, 51 acciones, 19 cache hits, sin axiomas en `build.log`). El `.dev` anterior (run `51253708442`) mostraba los goals de los 3 bucles sin respuesta (`L-011`).
