@@ -79,6 +79,12 @@ Cada lección (`L-XXX`) nace de un hecho real del repositorio (commit, log o run
 - **Acción:** Guardar la caché solo tras un build completo; si debe cambiar su contenido, cambiarle el nombre. Si se cancelan runs de una rama, elegir objetivos contra `main` y no contra el push anterior: si no, un push solo de docs deja en verde código sin verificar.
 - **¿Promover?:** No (1ª vez).
 
+### L-015 — Un corte de red en las descargas de CI parece un fallo de prueba; y `A && B` no detiene el script si falla `A`
+- **Contexto:** run `51466277465` (PR #9), paso "Clonar Rattle fijado + Bazelisk + binario build/rattle".
+- **Hallazgo:** `curl: (35) Recv failure: Connection reset by peer` tumbó `//json_rt:json_rt` antes de llegar a Rattle; repetido sin cambios, pasó. En todos los runs revisados, además, `fatal: couldn't find remote ref 3237c14`: GitHub no acepta un SHA corto en `fetch`, y con `bash -e` una falla a la izquierda de `&&` no detiene el script, así que se usaba la última versión de Rattle. No afectó ningún resultado: `3237c14` sigue siendo su único commit.
+- **Acción:** Ante un job rojo, mirar primero qué paso falló; si no llegó a "Ejecutar verificación o build", no es la prueba. Descargar con reintentos y fijar dependencias con el SHA completo, un comando por línea.
+- **¿Promover?:** No (1ª vez).
+
 ---
 
 ## Plantilla para nuevas lecciones
