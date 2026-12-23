@@ -24,11 +24,13 @@
 - [x] Ampliar `default_tactic` / lemas en `json_rt/proofs/Lib.antt`: no hizo falta, `auto` cerró todo.
 - [x] Pasar `bazel build //json_rt:json_rt` sin axiomas ni `proved = False` (run `51254881201`).
 - [ ] Definir `EsNumeroJson` y `ensures` en `numero_valido`; luego portar `escalar()` y `decimal()` con contrato de redondeo.
-  - Plan sugerido (cada paso necesita un run de `.dev` en CI; no se puede verificar sin Rattle):
-    1. En `json_rt/specs/Lib.antt`, definir el reconocedor por partes: `Digitos xs i j` (todos los bytes de `[i, j)` son cifras), `ParteEntera`, `ParteFrac`, `ParteExp`, y `EsNumeroJson xs` como existencia de cortes `0 ≤ a ≤ b ≤ c ≤ length xs` que cumplen cada parte.
-    2. ✅ `ensures` débil y útil: `result ≡ true → specs.TerminaEnCifra b.now` (no vacío y último byte cifra). Verde en G2, run `51357351494` (rama `proof/json-rt-termina-en-cifra`).
-    3. Fortalecer las invariantes de `'dig_ent`/`'dig_frac`/`'dig_exp` con `Digitos b.now i-initial now.i` y subir al `↔` completo.
-    4. Solo entonces enlazar `//json_rt` en `servidor/BUILD.bazel` y reemplazar `numero_valido` de `servidor/src/json.rs`.
+  - Plan aprobado por Marko (2026-12-23), un PR por paso con base `main`:
+    - [x] B0. `ensures` débil: `result ≡ true → specs.TerminaEnCifra b.now`. Fusionado (PR #5 vía #6).
+    - [x] B1. `json_rt/specs/Lib.antt`: `ByteEs`, `Digitos`, `Signo`, `ParteEntera`, `ParteFrac`, `ParteExp` y `EsNumeroJson` (cortes `a ≤ b ≤ c ≤ length xs`), sin cambiar definiciones existentes. `pruebas/modelo_numero_json.py`: coincide con `numero_valido` y la RFC 8259 en 5 380 840 cadenas de hasta 7 bytes. G2 verde (run `51465695250`). Rama `proof/json-rt-esnumerojson-spec`.
+    - [ ] B2. Invariantes de `'dig_ent`/`'dig_frac`/`'dig_exp` con `Digitos b.now i-initial now.i`; probar `result ≡ true → specs.EsNumeroJson b.now`. Probablemente haga falta dar los cortes `a`, `b`, `c` a mano en `proofs/` (`auto` no elige testigos de un `×` dependiente).
+    - [ ] B3. Dirección contraria (`EsNumeroJson b.now → result ≡ true`) para llegar al `↔`. Si no cierra, dejar B2 fusionable y reportar qué goal falta.
+    - [ ] B4. Portar `escalar()` y `decimal()` a `json_rt` con contrato de redondeo.
+    - [ ] B5. Enlazar `//json_rt` en `servidor/BUILD.bazel` y reemplazar `servidor/src/json.rs`; `rattle_targets.py` debe verificar también `//servidor:servidor` ante cambios en `json_rt/` (con caso en `--probar`) y `servidor_local.py` debe compilar también `json_rt`.
 
 ## Fase C — Integración MCP y CI
 
