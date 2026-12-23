@@ -1,32 +1,40 @@
-# PROGRESO — manning-mcp (HARNESS v2)
+# PROGRESO — manning-mcp (HARNESS v3.0)
 
-## Sesión 2026-12-21 00:50
-Fase actual: 1 — Que compile (Fase 0 **CERRADA**)
-Repositorio: https://github.com/longma7532-hash/manning-mcp
-Run de GitHub Actions (Fase 0): https://github.com/longma7532-hash/manning-mcp/actions/runs/50736671236 (9m 51s, verde)
-Hecho:
-- **Fase 0 completada**:
-  - Guardrail anti-axiomas / anti-`unproved` en `main`: verde.
-  - Clon fijado de `anthropics/rattle` (`3237c14`) + Bazelisk (`9.3.1`).
-  - Binario reproducible `rattle-3237c1496-x86_64-linux.tar.zst` (34 MB) descargado y verificado por SHA-256 (`05c736b843a8db2713e532f3c047bb35ba4d3f7d05e24341dc5c36dc4b74af8d` comprimido, `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0` ejecutable `build/rattle`).
-  - Smoke test `bazel build :program` en `../rattle/rattle/tests/outside`: **OK** (59 acciones, 459.388s).
-  - Nota operativa: el paso siguiente falló porque en eventos `push` `inputs.target` llega vacío (`ERROR: invalid target name ''`). Se recomienda fijar `TARGET="${{ inputs.target || '//hidraulica:hidraulica.dev' }}"` y `set -o pipefail` en `rattle-verify.yml`.
-- Línea base matemática (`python3 pruebas/modelo_referencia.py`):
-  - Caso base: `482 L/s` (flotante `482.67 L/s`)
-  - Tirante normal para `482 L/s`: `500 mm`
-  - Peor error relativo (`Q >= 50 L/s`): `1.031 %`
-Objetivos abiertos: ninguno todavía (iniciando Fase 1)
-Compuerta (Fase 0):
-```text
-INFO: Found 1 target...
-Target //:program up-to-date:
-  bazel-bin/program
-INFO: Elapsed time: 459.388s, Critical Path: 260.59s
-INFO: 59 processes: 5 internal, 54 processwrapper-sandbox.
-INFO: Build completed successfully, 59 total actions
-```
-Siguiente paso:
-1. En rama `fase1-unproved`: aplicar la pasada previa de Fase 1 (`#[unconfined] #[partial]` en `main`, extraer closure `es_cifra` en `json.rs`, revisar imports/sintaxis).
-2. Ajustar `rattle-verify.yml` con `TARGET` por defecto y `set -o pipefail` (opcional: saltar `tests/outside` cuando se especifique `inputs.target`).
-3. Disparar `rattle-verify.yml` con `workflow_dispatch` sobre `//hidraulica:hidraulica.dev` y leer los errores reales de sintaxis/tipos/invariantes.
-Bloqueos / decisiones humanas pendientes: ninguno.
+## Sesión 2026-12-23 — Instalación de HARNESS v3.0 iterable
+
+- **Estado general:**
+  - **Fase 0 (Entorno, binario y CI):** CERRADA (`run 50736671236`, `9m 51s`, verde).
+  - **Etapa 1 (`//hidraulica:hidraulica`):** CERRADA (`be76307`, `run 50959110439`, `400.7 s`, `51` acciones, `19` cache hits; `contracts`, `theorem` y `typing` aprobados sin axiomas ni `proved = False`).
+  - **Servidor MCP (`//servidor:servidor`):** VERIFICADO (`84ddd94`, revalidado en `81971c8`, `46` acciones, `19` cache hits, binario `o3 = True`; `diff -u pruebas/respuestas_esperadas.jsonl /tmp/respuestas.jsonl` → `OK: las 8 respuestas coinciden.`).
+  - **Etapa 2 (`//json_rt:json_rt`, Capa A):** EN CURSO (base en `49fbff7` y `423c37f`).
+- **Repositorio:** https://github.com/longma7532-hash/manning-mcp
+- **Commit de código previo al harness v3.0:** `423c37f` (`json_rt: use AnTT length/get_elem? via specs.EsCifraEn in es_cifra_en ensures`)
+- **Ramas existentes:** `main` (activa), `fase1-unproved` (`8ac9220`, ya fusionada en PR #1 — pendiente decisión de limpieza).
+
+### Hecho en esta sesión
+
+- Creada la arquitectura **HARNESS v3.0** versionada e iterable directamente en GitHub:
+  - `AGENTS.md` y `HARNESS.md` (reglas estables, bucle de 6 pasos y criterios de evolución/poda).
+  - `harness/BACKLOG.md`, `harness/LESSONS.md` (`L-001` a `L-009` extraídas de commits reales), `harness/METRICS.md`, `harness/ITERACIONES.md` y `harness/adr/0001-harness-en-github.md`.
+  - `harness/scripts/check_harness.py` y `.github/workflows/harness-guard.yml` (compuerta **G0** de ~10 s sin tocar `rattle-verify.yml`).
+  - Plantillas nativas de GitHub: `.github/pull_request_template.md` y `.github/ISSUE_TEMPLATE/` (`iteracion-sprint.yml`, `mejora-harness.yml`, `leccion-aprendida.yml`).
+- Actualizada esta bitácora desde el registro antiguo de Fase 0 al estado real (`423c37f`).
+
+### Línea base matemática (`python3 pruebas/modelo_referencia.py`)
+
+- Caso base: `482 L/s` (flotante `482.67 L/s`)
+- Tirante normal para `482 L/s`: `500 mm`
+- Peor error relativo (`Q >= 50 L/s`): `1.031 %`
+
+### Objetivos abiertos / Pendientes reales
+
+1. Confirmar en el ZIP/log real de CI el resultado de `//json_rt:json_rt` tras `423c37f` (si falló por falta de `Invariants.antt`, etiquetas de `while` u otro goal).
+2. Completar Capa A de `json_rt`: etiquetas `'dig_ent`, `'dig_frac`, `'dig_exp` en `json_rt/src/lib.rt`, crear `json_rt/proofs/Invariants.antt` y ampliar `default_tactic` en `json_rt/proofs/Lib.antt` si hace falta.
+3. Corregir comentario obsoleto `src/main.rs` → `src/main.rt` en `servidor/BUILD.bazel`.
+4. Inspeccionar completo `.github/workflows/rattle-verify.yml` y añadir enrutamiento por carpeta modificada para evitar correr `400 s` de `hidraulica` al tocar solo `json_rt` o `harness/`.
+5. Revisar `protocolVersion`, validación de `id` en `servidor/src/mcp.rs` y ampliar casos borde en `pruebas/sesion.jsonl`.
+
+### Bloqueos / decisiones humanas pendientes
+
+- Confirmar si deseas eliminar la rama ya fusionada `fase1-unproved`.
+- Compartir el log/ZIP de `//json_rt:json_rt` (post `423c37f`) si hubo fallo en Actions para añadir la lección exacta `L-010` y cerrar los goals con nombres verificados.
