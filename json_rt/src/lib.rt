@@ -19,7 +19,9 @@ pub fn es_cifra_en(b: &[u8], i: usize) -> bool
 
 /// Gramática JSON (RFC 8259): `-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?`
 /// Evita que un `id` mal formado se refleje tal cual en la respuesta MCP.
-pub fn numero_valido(b: &[u8]) -> bool {
+pub fn numero_valido(b: &[u8]) -> bool
+    ensures { (result ≡ true) → specs.TerminaEnCifra b.now }
+{
     let mut i: usize = 0;
     let n = b.len();
 

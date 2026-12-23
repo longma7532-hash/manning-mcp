@@ -26,7 +26,7 @@
 - [ ] Definir `EsNumeroJson` y `ensures` en `numero_valido`; luego portar `escalar()` y `decimal()` con contrato de redondeo.
   - Plan sugerido (cada paso necesita un run de `.dev` en CI; no se puede verificar sin Rattle):
     1. En `json_rt/specs/Lib.antt`, definir el reconocedor por partes: `Digitos xs i j` (todos los bytes de `[i, j)` son cifras), `ParteEntera`, `ParteFrac`, `ParteExp`, y `EsNumeroJson xs` como existencia de cortes `0 ≤ a ≤ b ≤ c ≤ length xs` que cumplen cada parte.
-    2. Empezar con un `ensures` débil y útil: `result ≡ true → (0 < length b.now)`; confirmar los nombres de goals nuevos con `.dev` (`L-007`).
+    2. ✅ `ensures` débil y útil: `result ≡ true → specs.TerminaEnCifra b.now` (no vacío y último byte cifra). Verde en G2, run `51357351494` (rama `proof/json-rt-termina-en-cifra`).
     3. Fortalecer las invariantes de `'dig_ent`/`'dig_frac`/`'dig_exp` con `Digitos b.now i-initial now.i` y subir al `↔` completo.
     4. Solo entonces enlazar `//json_rt` en `servidor/BUILD.bazel` y reemplazar `numero_valido` de `servidor/src/json.rs`.
 
