@@ -1,0 +1,38 @@
+name: "Mejora al Harness"
+description: "Evolucionar HARNESS v3.x a partir de fricción real, lentitud o patrones repetidos."
+title: "[Harness] "
+labels: ["documentation", "enhancement"]
+body:
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: "Tipo de evolución"
+      options:
+        - "Nueva verificación automática (check_harness.py / CI)"
+        - "Ajuste de regla en AGENTS.md o HARNESS.md"
+        - "Poda / eliminación de instrucción obsoleta"
+        - "Optimización de tiempo / enrutamiento CI"
+        - "Nuevo ADR o plantilla"
+    validations:
+      required: true
+  - type: textarea
+    id: friccion
+    attributes:
+      label: "¿Qué fricción o problema ocurrió?"
+      description: "Incluye evidencia (run URL, commit o error)."
+    validations:
+      required: true
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: "Propuesta de mejora"
+      description: "¿Qué cambia exactamente en el harness?"
+    validations:
+      required: true
+  - type: input
+    id: metrica
+    attributes:
+      label: "¿Cómo mediremos que mejoró?"
+      placeholder: "ej. bajar CI de json_rt de 400 s a <120 s"
+    validations:
+      required: true
