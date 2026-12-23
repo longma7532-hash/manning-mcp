@@ -27,7 +27,7 @@ manning-mcp/
 │       ├── mcp.rs            initialize, tools/list, tools/call, ping
 │       └── json.rs           JSON mínimo, números → enteros de punto fijo
 └── pruebas/
-    ├── sesion.jsonl          8 mensajes de un cliente MCP
+    ├── sesion.jsonl          mensajes de un cliente MCP (el último, JSON roto a propósito)
     ├── respuestas_esperadas.jsonl
     ├── probar.sh             compila y compara
     └── modelo_referencia.py  mismo cálculo en Python + error contra Manning flotante

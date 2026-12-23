@@ -50,7 +50,10 @@ pub fn atender(mensaje: &str) -> Option<String> {
         "initialize" => Some(exito(&id, &inicializar(params))),
         "ping" => Some(exito(&id, "{}")),
         "tools/list" => Some(exito(&id, &lista_herramientas())),
-        "tools/call" => Some(exito(&id, &llamar_herramienta(params))),
+        "tools/call" => Some(match llamar_herramienta(params) {
+            Ok(r) => exito(&id, &r),
+            Err(mensaje) => error(&id, -32602, mensaje),
+        }),
         _ => Some(error(&id, -32601, "Método no soportado")),
     }
 }
@@ -94,13 +97,19 @@ fn lista_herramientas() -> String {
     ))
 }
 
-fn llamar_herramienta(params: Option<&Json>) -> String {
-    let nombre = params.and_then(|p| p.campo("name")).and_then(|n| n.texto()).unwrap_or("");
+/// MCP 2025-06-18 (server/tools, Error Handling): una herramienta desconocida es un
+/// error de protocolo (-32602). Los datos malos de una herramienta que sí existe son
+/// un error de ejecución y van en el resultado con `isError: true`.
+fn llamar_herramienta(params: Option<&Json>) -> Result<String, &'static str> {
+    let nombre = match params.and_then(|p| p.campo("name")).and_then(|n| n.texto()) {
+        Some(n) => n,
+        None => return Err("Falta el nombre de la herramienta"),
+    };
     let args = params.and_then(|p| p.campo("arguments"));
     match nombre {
-        "caudal_canal_rectangular" => caudal(args),
-        "tirante_normal_rectangular" => tirante(args),
-        _ => resultado(true, "Herramienta desconocida"),
+        "caudal_canal_rectangular" => Ok(caudal(args)),
+        "tirante_normal_rectangular" => Ok(tirante(args)),
+        _ => Err("Herramienta desconocida"),
     }
 }
 
