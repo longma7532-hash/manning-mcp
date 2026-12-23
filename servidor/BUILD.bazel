@@ -1,6 +1,6 @@
 load("@rattle//bazel:rules.bzl", "rattle_binary")
 
-# La raíz es src/main.rs (dialecto Rust): Rattle prueba que no hay
+# La raíz es src/main.rt (dialecto Rust): Rattle prueba que no hay
 # comportamiento indefinido, pero no que el JSON se lea bien. Eso queda para
 # la etapa 2 (ver README).
 rattle_binary(
