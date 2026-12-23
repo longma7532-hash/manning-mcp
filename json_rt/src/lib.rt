@@ -1,0 +1,61 @@
+//! Capa A de JSON verificado: validación de números y conversión de punto fijo.
+//!
+//! Sin floats ni recursión. Todo `#![total]`: siempre termina y no entra en pánico.
+
+#![targets("x86_64-linux")]
+#![total]
+
+pub fn es_cifra(b: u8) -> bool
+    ensures { (result ≡ true) ↔ specs.EsCifra b }
+{
+    b >= 48 && b <= 57
+}
+
+pub fn es_cifra_en(b: &[u8], i: usize) -> bool
+    ensures { (result ≡ true) ↔ ((i < b.len()) × specs.EsCifra b[i]) }
+{
+    i < b.len() && es_cifra(b[i])
+}
+
+/// Gramática JSON (RFC 8259): `-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?`
+/// Evita que un `id` mal formado se refleje tal cual en la respuesta MCP.
+pub fn numero_valido(b: &[u8]) -> bool {
+    let mut i: usize = 0;
+    let n = b.len();
+
+    if i < n && b[i] == 45 {
+        i = i + 1;
+    }
+    if !es_cifra_en(b, i) {
+        return false;
+    }
+    if b[i] == 48 {
+        i = i + 1;
+    } else {
+        while i < n && es_cifra(b[i]) {
+            i = i + 1;
+        }
+    }
+    if i < n && b[i] == 46 {
+        i = i + 1;
+        if !es_cifra_en(b, i) {
+            return false;
+        }
+        while i < n && es_cifra(b[i]) {
+            i = i + 1;
+        }
+    }
+    if i < n && (b[i] == 101 || b[i] == 69) {
+        i = i + 1;
+        if i < n && (b[i] == 43 || b[i] == 45) {
+            i = i + 1;
+        }
+        if !es_cifra_en(b, i) {
+            return false;
+        }
+        while i < n && es_cifra(b[i]) {
+            i = i + 1;
+        }
+    }
+    i == n
+}

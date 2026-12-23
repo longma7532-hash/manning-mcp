@@ -1,0 +1,8 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# Capa A del parser JSON en Rattle puro (#![total]).
+rattle_library(
+    name = "json_rt",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std"],
+)

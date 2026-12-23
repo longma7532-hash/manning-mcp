@@ -1,0 +1,8 @@
+-- Definiciones matemáticas de la Capa A de `json_rt`.
+
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use Bool, false, true, ℕ, ◌↔◌, ◌≡◌, ◌≤◌
+
+-- Dígito ASCII '0' (48) .. '9' (57).
+abbrev pub EsCifra : ℕ → Type 0
+EsCifra b = (48 ≤ b) × (b ≤ 57)
