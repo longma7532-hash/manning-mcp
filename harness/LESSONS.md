@@ -49,6 +49,24 @@ Cada lección (`L-XXX`) nace de un hecho real del repositorio (commit, log o run
 - **Hallazgo:** Al trabajar vía APIs que solo muestran diffs parciales, reescribir `.github/workflows/rattle-verify.yml` a ciegas podría borrar guardrails o pasos de subida de artefactos.
 - **Acción:** Inspeccionar el archivo íntegro antes de refactorizarlo; mientras tanto, añadir workflows nuevos en archivos independientes (`harness-guard.yml`).
 
+### L-010 — Un workflow vacío falla en cada push y `st_size == 0` no lo detecta
+- **Contexto:** `.github/workflows/harness-guard.yml` (commit `88b7f26`); runs de `harness-guard` en `88b7f26`…`d0a3124`, todos `failure` mientras `rattle-verify` salía verde.
+- **Hallazgo:** El archivo quedó con un solo salto de línea (1 byte). GitHub lo marca como workflow inválido y falla en cada push, y `check_harness.py` lo daba por bueno porque solo revisaba `st_size == 0` y además no listaba ese workflow como obligatorio.
+- **Acción:** `check_harness.py` exige `harness-guard.yml`, rechaza archivos solo con espacios y workflows sin `jobs:`. Tras crear un workflow, mirar que su primer run aparezca con el nombre del `name:` (no con la ruta del archivo, que es señal de YAML inválido).
+- **¿Promover?:** Ya automatizado en `check_harness.py`.
+
+### L-011 — `.dev` lista los goals sin `Invariants.antt`; con las 3 invariantes `json_rt` cierra solo con `auto`
+- **Contexto:** run `51253708442` (`//json_rt:json_rt.dev`, `63fd6a1`) y run `51254881201` (`//json_rt:json_rt`, `d0a3124`).
+- **Hallazgo:** Sin `proofs/Invariants.antt`, `.dev` reporta `numero_valido has goals that proofs/ doesn't answer` (`dig_ent-init`, `-preserved`, `-smaller`, `in_bounds-b-*`, `overflow_add-i-*`, igual para `dig_frac` y `dig_exp`). Con invariante `i ≤ length b ∧ n ≡ length b` y medida `length b - i` por bucle, el resto lo cierra `auto` y el build completo pasa (`556.6 s`, 51 acciones, 19 cache hits, sin axiomas en `build.log`).
+- **Acción:** Para bucles que avanzan un índice sobre un slice, empezar por esa invariante y esa medida antes de escribir lemas.
+- **¿Promover?:** No (1ª vez).
+
+### L-012 — Probar el servidor en Rust estándar antes de gastar un run de Rattle
+- **Contexto:** `harness/scripts/servidor_local.py` (2026-12-23).
+- **Hallazgo:** Quitando contratos, `prove!` y atributos de Rattle, `hidraulica` y `servidor` compilan con `rustc` estable y reproducen byte a byte las 8 respuestas verificadas en CI (`81971c8`). Tarda ~8 s contra ~10 min de G3.
+- **Acción:** Iterar `servidor/` y `pruebas/` con G3-local; usar G3 en CI solo para cerrar. G3-local no reemplaza a G3: Rattle puede rechazar construcciones que `rustc` acepta.
+- **¿Promover?:** Sí, como compuerta en `HARNESS.md` §4 y comando en `AGENTS.md` §5.
+
 ---
 
 ## Plantilla para nuevas lecciones

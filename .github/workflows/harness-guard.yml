@@ -1,1 +1,24 @@
+name: harness-guard
+# Compuerta G0 del HARNESS (~10 s): higiene del harness, cero axiomas/unproved,
+# JSONL de respuestas válido y línea base matemática de Manning.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
 
+jobs:
+  g0:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: check_harness.py (estructura + anti-axiomas + JSONL)
+        run: python3 harness/scripts/check_harness.py
+
+      - name: modelo_referencia.py (línea base de Manning)
+        run: |
+          set -o pipefail
+          python3 pruebas/modelo_referencia.py | tee /tmp/modelo.txt
+          grep -q 'Caso base: entero 482 L/s' /tmp/modelo.txt
+          grep -q 'Tirante normal para 482 L/s: 500 mm' /tmp/modelo.txt

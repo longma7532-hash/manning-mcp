@@ -21,7 +21,7 @@ Este repositorio (`longma7532-hash/manning-mcp`) vive bajo **HARNESS v3.0** (`HA
 
 1. Elegir **un** objetivo concreto de `harness/BACKLOG.md` o de un Issue abierto.
 2. Trabajar en rama dedicada (`feat/`, `fix/`, `proof/` o `harness/`) cuando el cambio toque código verificado o CI.
-3. Ejecutar la compuerta mínima correspondiente (`python3 harness/scripts/check_harness.py` siempre; `rattle-verify.yml` o `pruebas/probar.sh` cuando cambie código `.rt`/`.antt`/`.rs`).
+3. Ejecutar la compuerta mínima correspondiente (`python3 harness/scripts/check_harness.py` siempre; `servidor_local.py` si cambia `servidor/` o `pruebas/`; `rattle-verify.yml` o `pruebas/probar.sh` cuando cambie código `.rt`/`.antt`/`.rs`).
 4. Registrar el resultado real en `PROGRESO.md` y métricas en `harness/METRICS.md`.
 5. Si apareció un fallo nuevo, fricción o truco confirmado, documentar `L-XXX` en `harness/LESSONS.md`.
 6. Si un patrón se repitió ≥ 2 veces, proponer mejora al propio harness en `harness/ITERACIONES.md` o mediante un Issue con la plantilla **Mejora al Harness** (o ADR en `harness/adr/`).
@@ -38,4 +38,5 @@ Detente y pide decisión humana si:
 ```bash
 python3 harness/scripts/check_harness.py
 python3 pruebas/modelo_referencia.py
+python3 harness/scripts/servidor_local.py   # G3-local: requiere rustc; no es prueba formal
 ```

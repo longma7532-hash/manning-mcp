@@ -7,8 +7,10 @@ Registro factual de compuertas ejecutadas. Permite comprobar si cada mejora al h
 | 2026-12-21 | Fase 0 | `tests/outside :program` (G0/setup) | `50736671236` | `459.388 s` (`9m 51s` job) | 59 | — | 0 | ✅ PASS (setup) | `push` falló luego por `inputs.target` vacío (`L-006`) |
 | 2026-12-22 | `be76307` | `//hidraulica:hidraulica` (G2) | `50959110439` | `400.7 s` | 51 | 19 | 0 | ✅ PASS | `contracts`, `theorem` y `typing` cerrados |
 | 2026-12-22 | `84ddd94` / `81971c8` | `//servidor:servidor` + `sesion.jsonl` (G3) | CI en `81971c8` | — | 46 | 19 | 0 | ✅ PASS | Binario `o3 = True`; 8/8 respuestas MCP idénticas |
-| 2026-12-23 | `423c37f` | `//json_rt:json_rt` (G2) | pendiente de confirmar log | — | — | — | 0 en código | ⏳ Pendiente | Verificar si falta `Invariants.antt` |
-| 2026-12-23 | v3.0 | `harness-guard.yml` (G0) | primer push HARNESS v3.0 | ~10 s (est.) | — | — | 0 | ⏳ Por ejecutar | Primer run automático de `check_harness.py` |
+| 2026-12-23 | `63fd6a1` | `//json_rt:json_rt.dev` (G1) | `51253708442` | `34.2 s` | 6 | — | 0 | ❌ FAIL (esperado) | Goals de `numero_valido` sin `Invariants.antt` (`L-011`) |
+| 2026-12-23 | `d0a3124` | `//json_rt:json_rt` (G2) | `51254881201` | `556.6 s` | 51 | 19 | 0 | ✅ PASS | Capa A `numero_valido` cerrada solo con `auto` + invariantes |
+| 2026-12-23 | `88b7f26`…`d0a3124` | `harness-guard.yml` (G0) | `51254794275` y anteriores | — | — | — | 0 | ❌ FAIL | Workflow vacío de 1 byte (`L-010`); corregido en rama `harness/claude-md-g0` |
+| 2026-12-23 | `harness/claude-md-g0` | `check_harness.py` + G3-local (local) | `servidor_local.py` | `~8 s` | — | — | 0 | ✅ PASS (local) | 8/8 respuestas en Rust estándar; pendiente correr en CI |
 
 ## Indicadores objetivo del Harness
 

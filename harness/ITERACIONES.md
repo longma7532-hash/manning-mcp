@@ -25,6 +25,12 @@ Este archivo registra **cómo mejora el harness con el uso real** (meta-iteracio
   - Cero drift de documentación y captura sistemática de lecciones (`L-XXX`).
 - **Próxima revisión (v3.1.0):** al cerrar `//json_rt:json_rt` Capa A y enrutar `rattle-verify.yml` por ruta modificada.
 
+## v3.1.0 (2026-12-23) — G0 real, G3-local y CLAUDE.md
+- **Disparador:** `harness-guard.yml` llevaba 9 runs en rojo sin que nadie lo notara (`L-010`), y cada cambio del servidor costaba ~10 min de CI para saber si el diff de respuestas seguía igual.
+- **Cambio en el harness:** workflow G0 real; `check_harness.py` rechaza workflows vacíos o sin `jobs:`; nueva compuerta G3-local (`harness/scripts/servidor_local.py`); `CLAUDE.md` que importa `AGENTS.md`.
+- **Evidencia:** rama `harness/claude-md-g0` (G0 y G3-local en verde en local; falta el primer run en CI).
+- **Impacto esperado / medido:** G3-local ~8 s frente a ~10 min de G3 para iterar el servidor; G0 vuelve a servir como alarma.
+
 ---
 
 ## Plantilla para registrar la siguiente iteración (`v3.x`)

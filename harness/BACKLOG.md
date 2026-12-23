@@ -6,16 +6,23 @@
 
 - [x] Actualizar `PROGRESO.md` al estado real (`HEAD 423c37f` + HARNESS v3.0).
 - [x] Instalar estructura iterable del harness en GitHub (`AGENTS.md`, `HARNESS.md`, `harness/`, plantillas y `harness-guard.yml`).
-- [ ] Revisar log real de `verify/6_Ejecutar verificación o build.txt` del run de `json_rt` (confirmar si falló por falta de `Invariants.antt` u otro goal).
-- [ ] Corregir comentario `src/main.rs` → `src/main.rt` en `servidor/BUILD.bazel`.
+- [x] Revisar log real del run de `json_rt`: `.dev` falló por falta de `Invariants.antt` (run `51253708442`); tras `d0a3124`, `//json_rt:json_rt` verde (run `51254881201`). Ver `L-011`.
+- [x] Corregir comentario `src/main.rs` → `src/main.rt` en `servidor/BUILD.bazel` (`8629b9e`).
 - [ ] Decidir y eliminar (si se aprueba) la rama ya fusionada `fase1-unproved` (`8ac9220`, fusionada en PR #1).
+
+## Fase A2 — Compuerta G0 rota
+
+- [x] `harness-guard.yml` estaba vacío y fallaba en cada push: workflow real + chequeo en `check_harness.py` (`L-010`, rama `harness/claude-md-g0`).
+- [x] `CLAUDE.md` para sesiones de Claude (rama `harness/claude-md-g0`).
+- [x] Compuerta G3-local en Rust estándar (`harness/scripts/servidor_local.py`, `L-012`).
+- [ ] Correr `harness-guard.yml` en CI tras fusionar y registrar el primer run verde en `METRICS.md`.
 
 ## Fase B — `json_rt` Capa A (Rattle puro, `#![total]`)
 
-- [ ] Etiquetar los 3 `while` en `json_rt/src/lib.rt` (`'dig_ent`, `'dig_frac`, `'dig_exp`) — verificar nombres exactos contra salida real de Rattle.
-- [ ] Crear `json_rt/proofs/Invariants.antt` con invariante `now.i ≤ length now.b` y medida `length now.b - now.i`.
-- [ ] Ampliar `default_tactic` / lemas en `json_rt/proofs/Lib.antt` según lo que exija el compilador (ej. lemas de `List`).
-- [ ] Pasar `bazel build //json_rt:json_rt` sin axiomas ni `proved = False`.
+- [x] Etiquetar los 3 `while` en `json_rt/src/lib.rt` (`'dig_ent`, `'dig_frac`, `'dig_exp`) — nombres confirmados en la salida de `51253708442` (`numero_valido.dig_ent`, etc.).
+- [x] Crear `json_rt/proofs/Invariants.antt` con invariante `now.i ≤ length now.b` y medida `length now.b - now.i` (`d0a3124`).
+- [x] Ampliar `default_tactic` / lemas en `json_rt/proofs/Lib.antt`: no hizo falta, `auto` cerró todo.
+- [x] Pasar `bazel build //json_rt:json_rt` sin axiomas ni `proved = False` (run `51254881201`).
 - [ ] Definir `EsNumeroJson` y `ensures` en `numero_valido`; luego portar `escalar()` y `decimal()` con contrato de redondeo.
 
 ## Fase C — Integración MCP y CI
