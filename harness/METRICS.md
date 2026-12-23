@@ -11,6 +11,12 @@ Registro factual de compuertas ejecutadas. Permite comprobar si cada mejora al h
 | 2026-12-23 | `d0a3124` | `//json_rt:json_rt` (G2) | `51254881201` | `556.6 s` | 51 | 19 | 0 | ✅ PASS | Capa A `numero_valido` cerrada solo con `auto` + invariantes |
 | 2026-12-23 | `88b7f26`…`d0a3124` | `harness-guard.yml` (G0) | `51254794275` y anteriores | — | — | — | 0 | ❌ FAIL | Workflow vacío de 1 byte (`L-010`); corregido en rama `harness/claude-md-g0` |
 | 2026-12-23 | `harness/claude-md-g0` | `check_harness.py` + G3-local (local) | `servidor_local.py` | `~8 s` | — | — | 0 | ✅ PASS (local) | 8/8 respuestas en Rust estándar; pendiente correr en CI |
+| 2026-12-23 | PR #2, #3, #4 | `harness-guard.yml` (G0) | `51353958571`, `51353959191` y otros | `5–9 s` | — | — | 0 | ✅ PASS | Primer G0 verde desde `88b7f26`; incluye G3-local en el runner |
+| 2026-12-23 | `fix/mcp-protocolo-id` (PR #3) | `//servidor:servidor` + 18 respuestas (G3) | `51354154359` | `432.7 s` | 46 | 19 | 0 | ✅ PASS | `OK: las 18 respuestas coinciden.` con el binario de Rattle |
+| 2026-12-23 | `harness/ci-por-carpeta` (PR #4) | matriz `hidraulica` + `json_rt` + `servidor` | `51353959200` | `~8 min` en paralelo | — | — | 0 | ✅ PASS | Rama nueva → plan eligió los 3; antes eran ~21 min en serie |
+| 2026-12-23 | `harness/ci-por-carpeta` (PR #4) | push solo de docs | `51356277210` | `5 s` | — | — | 0 | ✅ PASS | `plan` → `[]`, `verify` omitido |
+| 2026-12-23 | `proof/json-rt-termina-en-cifra` | `//json_rt:json_rt.dev` (G1) | `51356713176` | `31.6 s` | 6 | — | 0 | ✅ PASS | `json_rt passes its trial`: sin goals abiertos en el 1er intento |
+| 2026-12-23 | `proof/json-rt-termina-en-cifra` | `//json_rt:json_rt` (G2) | `51357351494` | `608.7 s` | 51 | 19 | 0 | ✅ PASS | `numero_valido` asegura `TerminaEnCifra` |
 
 ## Indicadores objetivo del Harness
 

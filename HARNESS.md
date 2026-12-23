@@ -51,7 +51,7 @@ Este documento vive en el repositorio para que **cualquier sesión** (humana, Ge
 
 | Nivel | Comando / Workflow | Costo típico | Qué prueba |
 |---|---|---|---|
-| G0 — Higiene y guardrails | `harness-guard.yml` (`check_harness.py` + `modelo_referencia.py`) | ~10 s | Estructura del harness, ausencia de axiomas/`unproved` en código, validez de JSONL de respuestas y línea base matemática |
+| G0 — Higiene y guardrails | `harness-guard.yml` (`check_harness.py` + `modelo_referencia.py` + `rattle_targets.py --probar` + `servidor_local.py`) | ~30 s (est.) | Estructura del harness, ausencia de axiomas/`unproved` en código, validez de JSONL de respuestas y línea base matemática |
 | G3L — Servidor en Rust estándar (local) | `python3 harness/scripts/servidor_local.py` | ~8 s | Que `servidor/` + `hidraulica` (sin contratos) den exactamente `respuestas_esperadas.jsonl`. **No es prueba formal** |
 | G1 — Iteración de goals | `rattle-verify.yml` con `*.dev` (opcional `--only`) | Variable | Sintaxis, tipos, nombres de goals y cierre incremental |
 | G2 — Verificación formal | `rattle-verify.yml` sobre `//json_rt:json_rt` o `//hidraulica:hidraulica` | ~400 s en `hidraulica` | Contratos, teoremas y tipado sin axiomas en `build.log` |

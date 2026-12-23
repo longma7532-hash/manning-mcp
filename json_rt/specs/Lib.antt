@@ -1,7 +1,7 @@
 -- Definiciones matemáticas de la Capa A de `json_rt`.
 
 from Prim.Native.Nat use suc, zero
-from RattleGenerated.Prelude use Bool, List, Option, Some, None, false, length, true, ℕ, ◌<◌, ◌↔◌, ◌≡◌, ◌≤◌
+from RattleGenerated.Prelude use Bool, List, Option, Some, None, false, length, true, ℕ, ◌-◌, ◌<◌, ◌↔◌, ◌≡◌, ◌≤◌
 from native.List use get_elem?
 
 -- Dígito ASCII '0' (48) .. '9' (57).
@@ -16,3 +16,9 @@ EsCifraOpt (Some v) = EsCifra v
 -- Índice válido dentro del slice cuyo byte es un dígito ASCII.
 abbrev pub EsCifraEn : List ℕ → ℕ → Type 0
 EsCifraEn xs i = (i < length xs) × EsCifraOpt (get_elem? xs i)
+
+-- Todo número JSON termina en una cifra (la gramática acaba en [0-9]+ o en "0").
+-- Primer paso hacia `EsNumeroJson`: lo que `numero_valido` acepta no está vacío y su
+-- último byte es una cifra.
+abbrev pub TerminaEnCifra : List ℕ → Type 0
+TerminaEnCifra xs = EsCifraEn xs (length xs - 1)

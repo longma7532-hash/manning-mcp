@@ -42,7 +42,7 @@ Cada lección (`L-XXX`) nace de un hecho real del repositorio (commit, log o run
 ### L-008 — Separar compuertas rápidas de la verificación de `400 s`
 - **Contexto:** `run 50959110439` (`//hidraulica:hidraulica`: `400.7 s` con `19` cache hits).
 - **Hallazgo:** Ejecutar `hidraulica` por defecto cuando solo cambian docs, el harness o `json_rt` ralentiza innecesariamente la iteración.
-- **Acción:** Mantener **G0** (`harness-guard.yml`, ~10 s) separado de `rattle-verify.yml` y enrutar `rattle-verify.yml` por carpeta modificada (pendiente en Fase C).
+- **Acción:** Mantener **G0** (`harness-guard.yml`, ~10 s) separado de `rattle-verify.yml` y enrutar `rattle-verify.yml` por carpeta modificada (`harness/scripts/rattle_targets.py`, rama `harness/ci-por-carpeta`).
 
 ### L-009 — No sobrescribir un workflow existente sin leerlo completo
 - **Contexto:** Creación de HARNESS v3.0 (2026-12-23).
@@ -66,6 +66,12 @@ Cada lección (`L-XXX`) nace de un hecho real del repositorio (commit, log o run
 - **Hallazgo:** Quitando contratos, `prove!` y atributos de Rattle, `hidraulica` y `servidor` compilan con `rustc` estable y reproducen byte a byte las 8 respuestas verificadas en CI (`81971c8`). Tarda ~8 s contra ~10 min de G3.
 - **Acción:** Iterar `servidor/` y `pruebas/` con G3-local; usar G3 en CI solo para cerrar. G3-local no reemplaza a G3: Rattle puede rechazar construcciones que `rustc` acepta.
 - **¿Promover?:** Sí, como compuerta en `HARNESS.md` §4 y comando en `AGENTS.md` §5.
+
+### L-013 — Iterar pruebas con `[skip ci]` + `workflow_dispatch`, y enriquecer invariantes con `i-initial`
+- **Contexto:** rama `proof/json-rt-termina-en-cifra` (runs `51356713176` y `51357351494`).
+- **Hallazgo:** Un push con `[skip ci]` en el mensaje no lanza `rattle-verify` ni `harness-guard`; luego se corre `.dev` a mano (~1.5 min con descarga) y solo al final el build completo (~10 min). En el contrato, el registro `now` de cada bucle trae `i-initial`, y con `EsCifraEn b i-initial × (i-initial ≤ i) × (i-initial < i → EsCifraEn b (i - 1))` `auto` cerró `TerminaEnCifra` sin lemas.
+- **Acción:** Para iterar goals, commit con `[skip ci]` y `workflow_dispatch` de `.dev`; el último commit de la rama, sin `[skip ci]`. Usar `i-initial` para hablar de lo que el bucle ya recorrió.
+- **¿Promover?:** No (1ª vez).
 
 ---
 
