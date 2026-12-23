@@ -1,4 +1,18 @@
-# PROGRESO — manning-mcp (HARNESS v3.0)
+# PROGRESO — manning-mcp (HARNESS v3.1)
+
+## Sesión 2026-12-23 (tarde) — Claude: G0 real, CLAUDE.md y G3-local
+
+- **Base:** `main` en `d0a3124`.
+- **Fase B, `numero_valido`:** CERRADO en CI. `//json_rt:json_rt` verde en run `51254881201` (`d0a3124`, `556.6 s`, 51 acciones, 19 cache hits, sin axiomas en `build.log`). El `.dev` anterior (run `51253708442`) mostraba los goals de los 3 bucles sin respuesta (`L-011`).
+- **G0 (`harness-guard.yml`):** estaba ROTO en `main`: el archivo tenía 1 byte y fallaba en cada push desde `88b7f26` (`L-010`). Corregido en la rama `harness/claude-md-g0`.
+- **Hecho en la rama `harness/claude-md-g0`** (sin fusionar):
+  - `harness-guard.yml` real (corre `check_harness.py` y `modelo_referencia.py`).
+  - `check_harness.py`: exige `harness-guard.yml`, rechaza archivos solo con espacios y workflows sin `jobs:`.
+  - `harness/scripts/servidor_local.py` (G3-local): 8/8 respuestas en Rust estándar (`L-012`).
+  - `CLAUDE.md`, HARNESS v3.1.0.
+- **Compuertas de esta rama:** G0 local ✅, G3-local ✅. Falta el run de `harness-guard.yml` en CI.
+- **Bloqueo:** las sesiones de Claude no pueden empujar a este repo hasta que el dueño instale la Claude GitHub App en `longma7532-hash/manning-mcp`. Las ramas viajan como bundle de git.
+
 
 ## Sesión 2026-12-23 — Instalación de HARNESS v3.0 iterable
 
@@ -28,9 +42,9 @@
 
 ### Objetivos abiertos / Pendientes reales
 
-1. Confirmar en el ZIP/log real de CI el resultado de `//json_rt:json_rt` tras `423c37f` (si falló por falta de `Invariants.antt`, etiquetas de `while` u otro goal).
-2. Completar Capa A de `json_rt`: etiquetas `'dig_ent`, `'dig_frac`, `'dig_exp` en `json_rt/src/lib.rt`, crear `json_rt/proofs/Invariants.antt` y ampliar `default_tactic` en `json_rt/proofs/Lib.antt` si hace falta.
-3. Corregir comentario obsoleto `src/main.rs` → `src/main.rt` en `servidor/BUILD.bazel`.
+1. ~~Confirmar el resultado de `//json_rt:json_rt`~~ → verde en run `51254881201` (ver sesión de la tarde).
+2. ~~Completar Capa A de `json_rt` (etiquetas + `Invariants.antt`)~~ → hecho en `63fd6a1` y `d0a3124`.
+3. ~~Corregir comentario `src/main.rs` → `src/main.rt`~~ → hecho en `8629b9e`.
 4. Inspeccionar completo `.github/workflows/rattle-verify.yml` y añadir enrutamiento por carpeta modificada para evitar correr `400 s` de `hidraulica` al tocar solo `json_rt` o `harness/`.
 5. Revisar `protocolVersion`, validación de `id` en `servidor/src/mcp.rs` y ampliar casos borde en `pruebas/sesion.jsonl`.
 
