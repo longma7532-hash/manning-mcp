@@ -51,13 +51,13 @@ toma 4–6 h con 12 núcleos y 32 GiB, así que en la práctica se usa CI):
 
 ```bash
 bazel run //hidraulica:hidraulica.dev        # G1: goals abiertos, iterar pruebas
-bazel build //hidraulica:hidraulica          # G2 (~400 s en CI)
-bazel build //json_rt:json_rt                # G2 (~560 s en CI)
+bazel build //hidraulica:hidraulica          # G2 (~1.5 min en CI con caché)
+bazel build //json_rt:json_rt                # G2 (~1.5 min en CI con caché)
 bazel build //servidor && ./pruebas/probar.sh   # G3: binario + diff de las 8 respuestas
 ```
 
 En GitHub Actions: `rattle-verify.yml` (manual con `workflow_dispatch` y entrada `target`; en cada
-push verifica solo los objetivos que tocó el commit, según `harness/scripts/rattle_targets.py`) y
+push verifica solo lo que cambió —el push en `main`, la rama completa contra `main` en las demás—, según `harness/scripts/rattle_targets.py`) y
 `harness-guard.yml` (G0, en cada push y PR). El log de cada objetivo queda como artefacto
 `rattle-log-<objetivo>`.
 
