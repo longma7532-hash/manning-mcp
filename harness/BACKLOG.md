@@ -29,7 +29,9 @@
 
 - [ ] Inspeccionar completo `.github/workflows/rattle-verify.yml` y enrutar el target por carpeta modificada (evitar `400 s` de `hidraulica` al tocar solo `json_rt` o `harness/`).
 - [ ] Enlazar `//json_rt` en `servidor/BUILD.bazel` y migrar `servidor/src/json.rs`.
-- [ ] Revisar negociación de `protocolVersion` y tipo/validación de `id` en `servidor/src/mcp.rs`; añadir casos de borde a `pruebas/sesion.jsonl` y `pruebas/respuestas_esperadas.jsonl`.
+- [x] Revisar negociación de `protocolVersion` y tipo/validación de `id` en `servidor/src/mcp.rs`; añadir casos de borde (rama `fix/mcp-protocolo-id`, 18 respuestas, G3-local ✅).
+- [ ] Correr G3 en CI (`target=//servidor:servidor`) sobre `fix/mcp-protocolo-id` y registrar el run.
+- [ ] Herramienta desconocida en `tools/call`: hoy responde `isError: true`; MCP sugiere error JSON-RPC `-32602`. Decidir.
 
 ## Fase D — Meta-mejoras del Harness (iteración continua)
 
