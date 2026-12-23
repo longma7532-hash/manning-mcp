@@ -28,7 +28,7 @@
     - [x] B0. `ensures` débil: `result ≡ true → specs.TerminaEnCifra b.now`. Fusionado (PR #5 vía #6).
     - [x] B1. `json_rt/specs/Lib.antt`: `ByteEs`, `Digitos`, `Signo`, `ParteEntera`, `ParteFrac`, `ParteExp` y `EsNumeroJson` (cortes `a ≤ b ≤ c ≤ length xs`), sin cambiar definiciones existentes. `pruebas/modelo_numero_json.py`: coincide con `numero_valido` y la RFC 8259 en 5 380 840 cadenas de hasta 7 bytes. G2 verde (run `51465695250`). Rama `proof/json-rt-esnumerojson-spec`.
     - [x] B2. `ensures gramatica`: `result ≡ true → specs.EsNumeroJson b.now` (se conserva `TerminaEnCifra`). Los tres bucles recuerdan que todo `[i-initial, i)` son cifras; dos `prove!` en el código fijan los cortes y `proofs/Lib.antt` agrega el exponente. Rama `proof/json-rt-esnumerojson-ida`.
-    - [ ] B3. Dirección contraria (`EsNumeroJson b.now → result ≡ true`) para llegar al `↔`. Si no cierra, dejar B2 fusionable y reportar qué goal falta.
+    - [x] B3. `ensures gramatica` sube a `(result ≡ true) ↔ specs.EsNumeroJson b.now`. Dos `prove!` más dicen que cualquier otra lectura de `b` como número tiene los mismos cortes. Rama `proof/json-rt-esnumerojson-equiv`.
     - [ ] B4. Portar `escalar()` y `decimal()` a `json_rt` con contrato de redondeo.
     - [ ] B5. Enlazar `//json_rt` en `servidor/BUILD.bazel` y reemplazar `servidor/src/json.rs`; `rattle_targets.py` debe verificar también `//servidor:servidor` ante cambios en `json_rt/` (con caso en `--probar`) y `servidor_local.py` debe compilar también `json_rt`.
 

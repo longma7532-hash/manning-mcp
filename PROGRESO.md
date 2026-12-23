@@ -4,9 +4,10 @@
 
 - **`main`:** `42d5614`. Fusionado hoy: PR #2, #3, #6 (trae #4 y #5), #7 (caché completa, `L-014`) y #8 (`-32602`, 20 respuestas en `pruebas/`).
 - **PR abiertos, independientes entre sí:** #9 (B1: `EsNumeroJson`) y #10 (descargas de CI con reintento y Rattle con SHA completo, `L-015`). El rojo inicial del #9 fue un corte de red, no la prueba.
-- **Rama `proof/json-rt-esnumerojson-ida` (B2, este PR; incluye #9 y #10):** `numero_valido` asegura `result ≡ true → specs.EsNumeroJson b.now`: todo lo que acepta es un número JSON según la RFC 8259. Falta la dirección contraria (B3).
+- **Rama `proof/json-rt-esnumerojson-ida` (B2; incluye #9 y #10):** `numero_valido` asegura `result ≡ true → specs.EsNumeroJson b.now`: todo lo que acepta es un número JSON según la RFC 8259. La dirección contraria va en B3.
+- **Rama `proof/json-rt-esnumerojson-equiv` (B3, este PR; incluye B2):** `(result ≡ true) ↔ specs.EsNumeroJson b.now`: `numero_valido` acepta todos los números JSON de la RFC 8259 y solo esos.
 - **Módulos:** `hidraulica` CERRADO; `servidor` verificado (G3), aún con su propia copia de `numero_valido` hasta B5.
-- **Siguiente:** B3 en `harness/BACKLOG.md`, un PR por paso con base `main`.
+- **Siguiente:** B4 (`escalar()` y `decimal()` con contrato de redondeo) en `harness/BACKLOG.md`, un PR por paso con base `main`.
 
 
 ## Sesión 2026-12-23 (tarde) — Claude: G0 real, CLAUDE.md y G3-local (historial; todo fusionado)
