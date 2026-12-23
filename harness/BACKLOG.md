@@ -27,7 +27,8 @@
 
 ## Fase C — Integración MCP y CI
 
-- [ ] Inspeccionar completo `.github/workflows/rattle-verify.yml` y enrutar el target por carpeta modificada (evitar `400 s` de `hidraulica` al tocar solo `json_rt` o `harness/`).
+- [x] Inspeccionar completo `.github/workflows/rattle-verify.yml` y enrutar el target por carpeta modificada: job `plan` + matriz con `harness/scripts/rattle_targets.py` (rama `harness/ci-por-carpeta`; autoprueba 11/11, actionlint ✅). El guardrail anti-axiomas ahora cubre también `json_rt/`.
+- [ ] Confirmar en CI el primer push con el enrutado: un cambio solo de docs no debe lanzar `verify`; uno en `json_rt/` solo `//json_rt:json_rt`.
 - [ ] Enlazar `//json_rt` en `servidor/BUILD.bazel` y migrar `servidor/src/json.rs`.
 - [x] Revisar negociación de `protocolVersion` y tipo/validación de `id` en `servidor/src/mcp.rs`; añadir casos de borde (rama `fix/mcp-protocolo-id`, 18 respuestas, G3-local ✅).
 - [ ] Correr G3 en CI (`target=//servidor:servidor`) sobre `fix/mcp-protocolo-id` y registrar el run.
