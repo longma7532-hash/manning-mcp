@@ -2,11 +2,11 @@
 
 ## Estado actual (2026-12-23, noche)
 
-- **`main`:** `15c9383` + este PR. Sin PR abiertos antes de este.
-- **Fusionado hoy en `main`:** PR #2 (CLAUDE.md, G0 real, G3-local), #3 (protocolVersion, id, jsonrpc, lotes), #6 (CI por carpeta del #4 y contrato `TerminaEnCifra` del #5, que se habían fusionado en su rama base) y #7 (caché completa de Rattle, `L-014`).
-- **Módulos:** `hidraulica` CERRADO; `json_rt` verde con `numero_valido` total y `TerminaEnCifra`; `servidor` verificado (G3) con las respuestas de `pruebas/`.
-- **Rama `fix/correcciones-32602` (este PR):** `tools/call` con herramienta desconocida o sin `name` → error JSON-RPC `-32602` (MCP 2025-06-18, server/tools, Error Handling); datos malos de una herramienta existente siguen como `isError: true`. 2 casos nuevos (20 respuestas). CLAUDE.md y README sin conteos fijos de respuestas ni nombres de cuentas.
-- **Siguiente:** Fase B con `EsNumeroJson` (pasos B1–B5 en `harness/BACKLOG.md`), un PR por paso con base `main`.
+- **`main`:** `42d5614`. Fusionado hoy: PR #2, #3, #6 (trae #4 y #5), #7 (caché completa, `L-014`) y #8 (`-32602`, 20 respuestas en `pruebas/`).
+- **PR abiertos, independientes entre sí:** #9 (B1: `EsNumeroJson`) y #10 (descargas de CI con reintento y Rattle con SHA completo, `L-015`). El rojo inicial del #9 fue un corte de red, no la prueba.
+- **Rama `proof/json-rt-esnumerojson-ida` (B2, este PR; incluye #9 y #10):** `numero_valido` asegura `result ≡ true → specs.EsNumeroJson b.now`: todo lo que acepta es un número JSON según la RFC 8259. Falta la dirección contraria (B3).
+- **Módulos:** `hidraulica` CERRADO; `servidor` verificado (G3), aún con su propia copia de `numero_valido` hasta B5.
+- **Siguiente:** B3 en `harness/BACKLOG.md`, un PR por paso con base `main`.
 
 
 ## Sesión 2026-12-23 (tarde) — Claude: G0 real, CLAUDE.md y G3-local (historial; todo fusionado)

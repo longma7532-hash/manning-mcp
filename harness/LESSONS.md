@@ -85,6 +85,12 @@ Cada lección (`L-XXX`) nace de un hecho real del repositorio (commit, log o run
 - **Acción:** Ante un job rojo, mirar primero qué paso falló; si no llegó a "Ejecutar verificación o build", no es la prueba. Descargar con reintentos y fijar dependencias con el SHA completo, un comando por línea.
 - **¿Promover?:** No (1ª vez).
 
+### L-016 — Un `prove!` por etapa deja que el tactic encuentre los cortes; y Rattle corre fuera de Actions
+- **Contexto:** `numero_valido` con `ensures gramatica` (Fase B, B2), rama `proof/json-rt-esnumerojson-ida`.
+- **Hallazgo:** `EsNumeroJson` es una existencia de cortes. Con `prove! { (a : ℕ) × specs.Signo b.now a × specs.ParteEntera b.now a i }` donde se juntan los `if`, `auto` halló los testigos solo; quedó un único goal, el del `return`, que se contesta dando los cortes desde `known.prove-2`. Además, donde el proxy bloquea `bcr.bazel.build`, sirve el mismo registro en GitHub: `common --registry=https://raw.githubusercontent.com/bazelbuild/bazel-central-registry/main`, con el binario de Bazel de sus releases. La primera compilación tarda ~2 min y cada `.dev` siguiente, 1–3 s (en CI, ~1.5 min).
+- **Acción:** Iterar `.dev` en local y usar CI para el veredicto. Partir una propiedad con existencias en un `prove!` por etapa. Al cerrar, romper el código a propósito y comprobar que la prueba lo rechaza.
+- **¿Promover?:** No (1ª vez).
+
 ---
 
 ## Plantilla para nuevas lecciones
