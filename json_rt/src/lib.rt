@@ -12,7 +12,7 @@ pub fn es_cifra(b: u8) -> bool
 }
 
 pub fn es_cifra_en(b: &[u8], i: usize) -> bool
-    ensures { (result ≡ true) ↔ ((i < b.len()) × specs.EsCifra b[i]) }
+    ensures { (result ≡ true) ↔ specs.EsCifraEn b.now i }
 {
     i < b.len() && es_cifra(b[i])
 }

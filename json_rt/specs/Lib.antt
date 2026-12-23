@@ -1,8 +1,18 @@
 -- Definiciones matemáticas de la Capa A de `json_rt`.
 
 from Prim.Native.Nat use suc, zero
-from RattleGenerated.Prelude use Bool, false, true, ℕ, ◌↔◌, ◌≡◌, ◌≤◌
+from RattleGenerated.Prelude use Bool, List, Option, Some, None, false, length, true, ℕ, ◌<◌, ◌↔◌, ◌≡◌, ◌≤◌
+from native.List use get_elem?
 
 -- Dígito ASCII '0' (48) .. '9' (57).
 abbrev pub EsCifra : ℕ → Type 0
 EsCifra b = (48 ≤ b) × (b ≤ 57)
+
+-- Byte opcional que representa un dígito ASCII.
+abbrev pub EsCifraOpt : Option ℕ → Type 0
+EsCifraOpt None = ⊥
+EsCifraOpt (Some v) = EsCifra v
+
+-- Índice válido dentro del slice cuyo byte es un dígito ASCII.
+abbrev pub EsCifraEn : List ℕ → ℕ → Type 0
+EsCifraEn xs i = (i < length xs) × EsCifraOpt (get_elem? xs i)
