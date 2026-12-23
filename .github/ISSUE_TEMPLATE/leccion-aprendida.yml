@@ -1,0 +1,34 @@
+name: "Lección Aprendida (L-XXX)"
+description: "Capturar un fallo o descubrimiento confirmado de Rattle, AnTT o CI para harness/LESSONS.md."
+title: "[Lección] "
+labels: ["documentation"]
+body:
+  - type: input
+    id: contexto
+    attributes:
+      label: "Contexto (archivo, commit o run URL)"
+      placeholder: "ej. json_rt/proofs/Invariants.antt — run ..."
+    validations:
+      required: true
+  - type: textarea
+    id: hallazgo
+    attributes:
+      label: "Hallazgo exacto"
+      description: "Pega la línea literal del error o el comportamiento verificado."
+    validations:
+      required: true
+  - type: textarea
+    id: accion
+    attributes:
+      label: "Regla concreta para evitar repetirlo"
+    validations:
+      required: true
+  - type: dropdown
+    id: repetir
+    attributes:
+      label: "¿Cuántas veces ocurrió este patrón?"
+      options:
+        - "1ª vez (solo guardar en LESSONS.md)"
+        - "≥ 2 veces (promover a AGENTS.md o check_harness.py)"
+    validations:
+      required: true
