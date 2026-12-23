@@ -3,7 +3,7 @@ mod invariants ⦃this_target : ThisTarget⦄ where
 
 from Rattle.json_rt.crate.given use numero_valido-given
 from Rattle.json_rt.specs use EsCifraEn
-from RattleGenerated.Prelude use length, ◌-◌, ◌<◌, ◌≡◌, ◌≤◌
+from RattleGenerated.Prelude use length, ℕ, ◌-◌, ◌<◌, ◌≡◌, ◌≤◌
 
 -- Cada bucle de cifras arranca sobre una cifra (`EsCifraEn b i-initial`) y, si ya
 -- avanzó, el byte anterior a `i` es una cifra. Con eso, al salir del bucle el
@@ -13,16 +13,19 @@ numero_valido = record {
   dig_ent = λ now. (now.i ≤ length now.b.now) × (now.n ≡ length now.b.now)
       × EsCifraEn now.b.now now.i-initial
       × (now.i-initial ≤ now.i)
-      × (now.i-initial < now.i → EsCifraEn now.b.now (now.i - 1));
+      × (now.i-initial < now.i → EsCifraEn now.b.now (now.i - 1))
+      × ((k : ℕ) → now.i-initial ≤ k → k < now.i → EsCifraEn now.b.now k);
   dig_ent-measure = λ now. length now.b - now.i;
   dig_frac = λ now. (now.i ≤ length now.b.now) × (now.n ≡ length now.b.now)
       × EsCifraEn now.b.now now.i-initial
       × (now.i-initial ≤ now.i)
-      × (now.i-initial < now.i → EsCifraEn now.b.now (now.i - 1));
+      × (now.i-initial < now.i → EsCifraEn now.b.now (now.i - 1))
+      × ((k : ℕ) → now.i-initial ≤ k → k < now.i → EsCifraEn now.b.now k);
   dig_frac-measure = λ now. length now.b - now.i;
   dig_exp = λ now. (now.i ≤ length now.b.now) × (now.n ≡ length now.b.now)
       × EsCifraEn now.b.now now.i-initial
       × (now.i-initial ≤ now.i)
-      × (now.i-initial < now.i → EsCifraEn now.b.now (now.i - 1));
+      × (now.i-initial < now.i → EsCifraEn now.b.now (now.i - 1))
+      × ((k : ℕ) → now.i-initial ≤ k → k < now.i → EsCifraEn now.b.now k);
   dig_exp-measure = λ now. length now.b - now.i;
 }

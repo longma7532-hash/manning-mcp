@@ -1,4 +1,25 @@
 from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 
+from Rattle.json_rt.crate.needs use numero_valido-returns-clause-gramatica-goal
+from Rattle.json_rt.specs use Digitos, ParteExp
+from RattleGenerated.Prelude use inl, inr, length, refl, ◌<◌, ◌≡◌
+
 pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+
+-- `numero_valido` acepta solo números JSON. Los cortes salen de los dos `prove!` del código:
+-- a (fin del signo), m (fin de la parte entera) y c (fin de la fracción); falta el exponente.
+pub numero_valido-returns-clause-gramatica {𝓁} : numero_valido-returns-clause-gramatica-goal {𝓁}
+numero_valido-returns-clause-gramatica known acepta =
+  let fin : known.after-if-i-n-3.i ≡ length known.args.b.now = grind in
+  let exponente : ParteExp known.args.b.now known.after-if-i-n-2.i (length known.args.b.now) =
+    elim known.after-if-i-n-3.branch [
+      inl way ↦ inr (
+        grind,
+        way.after-if-i-n-then-b-eq69.i,
+        grind,
+        grind,
+        (grind, grind, grind))
+    | inr way ↦ inl grind
+    ] in
+  (known.prove-2.0, known.prove-2.1, known.after-if-i-n-2.i, known.prove-2.2, known.prove-2.3, known.prove-2.4, exponente)
