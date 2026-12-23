@@ -15,7 +15,7 @@
 - [x] `harness-guard.yml` estaba vacío y fallaba en cada push: workflow real + chequeo en `check_harness.py` (`L-010`, rama `harness/claude-md-g0`).
 - [x] `CLAUDE.md` para sesiones de Claude (rama `harness/claude-md-g0`).
 - [x] Compuerta G3-local en Rust estándar (`harness/scripts/servidor_local.py`, `L-012`).
-- [ ] Correr `harness-guard.yml` en CI tras fusionar y registrar el primer run verde en `METRICS.md`.
+- [x] Correr `harness-guard.yml` en CI y registrar el primer run verde en `METRICS.md` (PR #2).
 
 ## Fase B — `json_rt` Capa A (Rattle puro, `#![total]`)
 
@@ -24,13 +24,20 @@
 - [x] Ampliar `default_tactic` / lemas en `json_rt/proofs/Lib.antt`: no hizo falta, `auto` cerró todo.
 - [x] Pasar `bazel build //json_rt:json_rt` sin axiomas ni `proved = False` (run `51254881201`).
 - [ ] Definir `EsNumeroJson` y `ensures` en `numero_valido`; luego portar `escalar()` y `decimal()` con contrato de redondeo.
+  - Plan sugerido (cada paso necesita un run de `.dev` en CI; no se puede verificar sin Rattle):
+    1. En `json_rt/specs/Lib.antt`, definir el reconocedor por partes: `Digitos xs i j` (todos los bytes de `[i, j)` son cifras), `ParteEntera`, `ParteFrac`, `ParteExp`, y `EsNumeroJson xs` como existencia de cortes `0 ≤ a ≤ b ≤ c ≤ length xs` que cumplen cada parte.
+    2. Empezar con un `ensures` débil y útil: `result ≡ true → (0 < length b.now)`; confirmar los nombres de goals nuevos con `.dev` (`L-007`).
+    3. Fortalecer las invariantes de `'dig_ent`/`'dig_frac`/`'dig_exp` con `Digitos b.now i-initial now.i` y subir al `↔` completo.
+    4. Solo entonces enlazar `//json_rt` en `servidor/BUILD.bazel` y reemplazar `numero_valido` de `servidor/src/json.rs`.
 
 ## Fase C — Integración MCP y CI
 
-- [ ] Inspeccionar completo `.github/workflows/rattle-verify.yml` y enrutar el target por carpeta modificada (evitar `400 s` de `hidraulica` al tocar solo `json_rt` o `harness/`).
+- [x] Inspeccionar completo `.github/workflows/rattle-verify.yml` y enrutar el target por carpeta modificada: job `plan` + matriz con `harness/scripts/rattle_targets.py` (rama `harness/ci-por-carpeta`; autoprueba 11/11, actionlint ✅). El guardrail anti-axiomas ahora cubre también `json_rt/`.
+- [x] Push solo de docs no lanza `verify` (run `51356277210`: `plan` 5 s, `verify` omitido).
+- [ ] Confirmar que un push en `json_rt/` lanza solo `//json_rt:json_rt`.
 - [ ] Enlazar `//json_rt` en `servidor/BUILD.bazel` y migrar `servidor/src/json.rs`.
 - [x] Revisar negociación de `protocolVersion` y tipo/validación de `id` en `servidor/src/mcp.rs`; añadir casos de borde (rama `fix/mcp-protocolo-id`, 18 respuestas, G3-local ✅).
-- [ ] Correr G3 en CI (`target=//servidor:servidor`) sobre `fix/mcp-protocolo-id` y registrar el run.
+- [x] Correr G3 en CI (`target=//servidor:servidor`) sobre `fix/mcp-protocolo-id`: run `51354154359`, 18/18.
 - [ ] Herramienta desconocida en `tools/call`: hoy responde `isError: true`; MCP sugiere error JSON-RPC `-32602`. Decidir.
 
 ## Fase D — Meta-mejoras del Harness (iteración continua)

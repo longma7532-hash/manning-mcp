@@ -11,16 +11,57 @@ on:
         default: ""
 
 jobs:
+  # Fase C / L-008: en cada push se verifica solo lo que tocó el commit.
+  # Manual (workflow_dispatch): se verifica exactamente `inputs.target`.
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      targets: ${{ steps.elegir.outputs.targets }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Elegir objetivos según los archivos cambiados
+        id: elegir
+        env:
+          EVENTO: ${{ github.event_name }}
+          OBJETIVO_MANUAL: ${{ inputs.target }}
+          ANTES: ${{ github.event.before }}
+          DESPUES: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENTO" = "workflow_dispatch" ]; then
+            TARGETS=$(python3 -c 'import json,sys; print(json.dumps([sys.argv[1] or "//hidraulica:hidraulica"]))' "$OBJETIVO_MANUAL")
+          elif [ -z "$ANTES" ] || [ "$ANTES" = "0000000000000000000000000000000000000000" ] \
+               || ! git cat-file -e "$ANTES^{commit}" 2>/dev/null; then
+            echo "Sin commit anterior utilizable (rama nueva o historia reescrita): se verifica todo."
+            TARGETS=$(python3 harness/scripts/rattle_targets.py --todo)
+          else
+            git diff --name-only "$ANTES" "$DESPUES" | tee /tmp/cambios.txt
+            TARGETS=$(python3 harness/scripts/rattle_targets.py < /tmp/cambios.txt)
+          fi
+          echo "Objetivos: $TARGETS"
+          echo "targets=$TARGETS" >> "$GITHUB_OUTPUT"
+          echo "### Objetivos de Rattle: \`$TARGETS\`" >> "$GITHUB_STEP_SUMMARY"
+
   verify:
+    needs: plan
+    if: needs.plan.outputs.targets != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.plan.outputs.targets) }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Guardrail anti-axiomas / anti-unproved
         if: github.ref == 'refs/heads/main'
         run: |
-          ! grep -rnE 'proved\s*=\s*False|--unproved|\baxioms\b' hidraulica/BUILD.bazel servidor/BUILD.bazel hidraulica/src hidraulica/proofs hidraulica/specs
+          ! grep -rnE 'proved\s*=\s*False|--unproved|\baxioms\b' hidraulica/BUILD.bazel servidor/BUILD.bazel json_rt/BUILD.bazel hidraulica/src hidraulica/proofs hidraulica/specs json_rt/src json_rt/proofs json_rt/specs
 
       - name: Clonar Rattle fijado + Bazelisk + binario build/rattle
         env:
@@ -48,12 +89,14 @@ jobs:
           key: bazel-rattle-3237c14-${{ runner.os }}
 
       - name: Ejecutar verificación o build
+        env:
+          TARGET: ${{ matrix.target }}
+          ONLY: ${{ inputs.only }}
         run: |
           set -o pipefail
-          TARGET="${{ inputs.target || '//hidraulica:hidraulica' }}"
           if [[ "$TARGET" == *.dev ]]; then
-            if [ -n "${{ inputs.only }}" ]; then
-              bazel run "$TARGET" -- --only "${{ inputs.only }}" 2>&1 | tee build.log
+            if [ -n "$ONLY" ]; then
+              bazel run "$TARGET" -- --only "$ONLY" 2>&1 | tee build.log
             else
               bazel run "$TARGET" 2>&1 | tee build.log
             fi
@@ -62,20 +105,26 @@ jobs:
           fi
 
       - name: Probar binario servidor contra casos de referencia
-        if: inputs.target == '//servidor' || inputs.target == '//servidor:servidor'
+        if: matrix.target == '//servidor' || matrix.target == '//servidor:servidor'
         run: |
           ./bazel-bin/servidor/servidor < pruebas/sesion.jsonl > /tmp/respuestas.jsonl
           diff -u pruebas/respuestas_esperadas.jsonl /tmp/respuestas.jsonl
           echo "OK: las $(grep -c . pruebas/respuestas_esperadas.jsonl) respuestas coinciden."
 
       - name: Comprobar ausencia de axiomas en el log
-        if: inputs.only == ''
+        if: ${{ !inputs.only }}
         run: |
           ! grep -i '\baxiom' build.log
+
+      - name: Nombre del artefacto
+        if: always()
+        env:
+          TARGET: ${{ matrix.target }}
+        run: echo "LOG_NAME=rattle-log-$(printf %s "$TARGET" | tr -c 'A-Za-z0-9._-' '_')" >> "$GITHUB_ENV"
 
       - name: Guardar log de goals para Tareas de Gemini
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: rattle-log
+          name: ${{ env.LOG_NAME }}
           path: build.log

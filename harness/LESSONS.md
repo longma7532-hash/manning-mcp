@@ -42,7 +42,7 @@ Cada lección (`L-XXX`) nace de un hecho real del repositorio (commit, log o run
 ### L-008 — Separar compuertas rápidas de la verificación de `400 s`
 - **Contexto:** `run 50959110439` (`//hidraulica:hidraulica`: `400.7 s` con `19` cache hits).
 - **Hallazgo:** Ejecutar `hidraulica` por defecto cuando solo cambian docs, el harness o `json_rt` ralentiza innecesariamente la iteración.
-- **Acción:** Mantener **G0** (`harness-guard.yml`, ~10 s) separado de `rattle-verify.yml` y enrutar `rattle-verify.yml` por carpeta modificada (pendiente en Fase C).
+- **Acción:** Mantener **G0** (`harness-guard.yml`, ~10 s) separado de `rattle-verify.yml` y enrutar `rattle-verify.yml` por carpeta modificada (`harness/scripts/rattle_targets.py`, rama `harness/ci-por-carpeta`).
 
 ### L-009 — No sobrescribir un workflow existente sin leerlo completo
 - **Contexto:** Creación de HARNESS v3.0 (2026-12-23).

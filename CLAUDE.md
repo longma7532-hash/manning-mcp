@@ -56,8 +56,10 @@ bazel build //json_rt:json_rt                # G2 (~560 s en CI)
 bazel build //servidor && ./pruebas/probar.sh   # G3: binario + diff de las 8 respuestas
 ```
 
-En GitHub Actions: `rattle-verify.yml` (manual con `workflow_dispatch` y entrada `target`, o en
-cada push) y `harness-guard.yml` (G0, en cada push y PR).
+En GitHub Actions: `rattle-verify.yml` (manual con `workflow_dispatch` y entrada `target`; en cada
+push verifica solo los objetivos que tocó el commit, según `harness/scripts/rattle_targets.py`) y
+`harness-guard.yml` (G0, en cada push y PR). El log de cada objetivo queda como artefacto
+`rattle-log-<objetivo>`.
 
 ## Fases y estado
 
