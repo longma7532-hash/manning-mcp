@@ -15,7 +15,7 @@
 - [x] `harness-guard.yml` estaba vacío y fallaba en cada push: workflow real + chequeo en `check_harness.py` (`L-010`, rama `harness/claude-md-g0`).
 - [x] `CLAUDE.md` para sesiones de Claude (rama `harness/claude-md-g0`).
 - [x] Compuerta G3-local en Rust estándar (`harness/scripts/servidor_local.py`, `L-012`).
-- [ ] Correr `harness-guard.yml` en CI tras fusionar y registrar el primer run verde en `METRICS.md`.
+- [x] Correr `harness-guard.yml` en CI y registrar el primer run verde en `METRICS.md` (PR #2).
 
 ## Fase B — `json_rt` Capa A (Rattle puro, `#![total]`)
 
@@ -36,7 +36,7 @@
 - [ ] Confirmar en CI el primer push con el enrutado: un cambio solo de docs no debe lanzar `verify`; uno en `json_rt/` solo `//json_rt:json_rt`.
 - [ ] Enlazar `//json_rt` en `servidor/BUILD.bazel` y migrar `servidor/src/json.rs`.
 - [x] Revisar negociación de `protocolVersion` y tipo/validación de `id` en `servidor/src/mcp.rs`; añadir casos de borde (rama `fix/mcp-protocolo-id`, 18 respuestas, G3-local ✅).
-- [ ] Correr G3 en CI (`target=//servidor:servidor`) sobre `fix/mcp-protocolo-id` y registrar el run.
+- [x] Correr G3 en CI (`target=//servidor:servidor`) sobre `fix/mcp-protocolo-id`: run `51354154359`, 18/18.
 - [ ] Herramienta desconocida en `tools/call`: hoy responde `isError: true`; MCP sugiere error JSON-RPC `-32602`. Decidir.
 
 ## Fase D — Meta-mejoras del Harness (iteración continua)
