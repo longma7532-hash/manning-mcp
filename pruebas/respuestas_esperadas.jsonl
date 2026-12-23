@@ -6,7 +6,7 @@
 {"jsonrpc":"2.0","id":"abc","result":{}}
 {"jsonrpc":"2.0","id":6,"error":{"code":-32601,"message":"Método no soportado"}}
 {"jsonrpc":"2.0","id":7,"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{}},"serverInfo":{"name":"manning-mcp","version":"0.1.0"},"instructions":"Calculos hidraulicos de Manning con un nucleo verificado en Rattle. Unidades SI: metros, m/m, m3/s."}}
-{"jsonrpc":"2.0","id":8,"result":{"protocolVersion":"2025-03-26","capabilities":{"tools":{}},"serverInfo":{"name":"manning-mcp","version":"0.1.0"},"instructions":"Calculos hidraulicos de Manning con un nucleo verificado en Rattle. Unidades SI: metros, m/m, m3/s."}}
+{"jsonrpc":"2.0","id":8,"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{}},"serverInfo":{"name":"manning-mcp","version":"0.1.0"},"instructions":"Calculos hidraulicos de Manning con un nucleo verificado en Rattle. Unidades SI: metros, m/m, m3/s."}}
 {"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Solicitud inválida"}}
 {"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Solicitud inválida"}}
 {"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Solicitud inválida"}}

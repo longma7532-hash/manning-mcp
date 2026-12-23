@@ -7,10 +7,11 @@ use crate::json::{self, Json};
 const VERSION_PROTOCOLO: &str = "2025-06-18";
 
 /// Versiones de MCP cuyo subconjunto (initialize, tools/list, tools/call, ping)
-/// implementa este servidor sin cambios.
+/// implementa este servidor sin cambios. Falta `2025-03-26` a propósito: esa versión
+/// obliga a recibir lotes JSON-RPC y aquí se rechazan.
 fn version_soportada(version: &str) -> bool {
     match version {
-        "2025-06-18" | "2025-03-26" | "2024-11-05" => true,
+        "2025-06-18" | "2024-11-05" => true,
         _ => false,
     }
 }
