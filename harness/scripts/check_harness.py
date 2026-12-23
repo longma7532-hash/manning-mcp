@@ -2,7 +2,8 @@
 """Compuerta G0 del HARNESS v3.0 para manning-mcp (sin dependencias externas).
 
 Valida:
-1. Presencia y contenido no vacío de los archivos clave del harness.
+1. Presencia y contenido no vacío (ni solo espacios) de los archivos clave del harness;
+   los workflows deben declarar `jobs:` (L-010).
 2. Ausencia de atajos prohibidos en código (.rt, .antt, .rs, BUILD.bazel):
    `proved = False`, `--unproved`, `unproved`, `axiom`, `postulate`
    (elimina comentarios de línea //, -- y # antes de inspeccionar).
@@ -33,6 +34,7 @@ REQUIRED_FILES = [
     ".github/ISSUE_TEMPLATE/mejora-harness.yml",
     ".github/ISSUE_TEMPLATE/leccion-aprendida.yml",
     ".github/workflows/rattle-verify.yml",
+    ".github/workflows/harness-guard.yml",
     "pruebas/sesion.jsonl",
     "pruebas/respuestas_esperadas.jsonl",
 ]
@@ -64,8 +66,11 @@ def check_required_files(errors: list[str]) -> None:
         p = ROOT / rel
         if not p.is_file():
             errors.append(f"Falta archivo obligatorio del harness: {rel}")
-        elif p.stat().st_size == 0:
-            errors.append(f"Archivo obligatorio vacío: {rel}")
+        elif not p.read_text(encoding="utf-8").strip():
+            # L-010: un workflow con solo un salto de línea pesa 1 byte y GitHub lo rechaza.
+            errors.append(f"Archivo obligatorio vacío (o solo espacios): {rel}")
+        elif rel.startswith(".github/workflows/") and not re.search(r"^jobs:", p.read_text(encoding="utf-8"), flags=re.M):
+            errors.append(f"Workflow sin bloque 'jobs:': {rel}")
 
 
 def check_forbidden_tokens(errors: list[str]) -> int:
