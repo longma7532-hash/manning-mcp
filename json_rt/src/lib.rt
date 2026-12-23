@@ -32,7 +32,7 @@ pub fn numero_valido(b: &[u8]) -> bool {
     if b[i] == 48 {
         i = i + 1;
     } else {
-        while i < n && es_cifra(b[i]) {
+        'dig_ent: while i < n && es_cifra(b[i]) {
             i = i + 1;
         }
     }
@@ -41,7 +41,7 @@ pub fn numero_valido(b: &[u8]) -> bool {
         if !es_cifra_en(b, i) {
             return false;
         }
-        while i < n && es_cifra(b[i]) {
+        'dig_frac: while i < n && es_cifra(b[i]) {
             i = i + 1;
         }
     }
@@ -53,7 +53,7 @@ pub fn numero_valido(b: &[u8]) -> bool {
         if !es_cifra_en(b, i) {
             return false;
         }
-        while i < n && es_cifra(b[i]) {
+        'dig_exp: while i < n && es_cifra(b[i]) {
             i = i + 1;
         }
     }
