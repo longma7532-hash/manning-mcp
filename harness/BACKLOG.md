@@ -34,7 +34,7 @@
 
 - [x] Inspeccionar completo `.github/workflows/rattle-verify.yml` y enrutar el target por carpeta modificada: job `plan` + matriz con `harness/scripts/rattle_targets.py` (rama `harness/ci-por-carpeta`; autoprueba 11/11, actionlint ✅). El guardrail anti-axiomas ahora cubre también `json_rt/`.
 - [x] Push solo de docs no lanza `verify` (run `51356277210`: `plan` 5 s, `verify` omitido).
-- [ ] Confirmar que un push en `json_rt/` lanza solo `//json_rt:json_rt`.
+- [x] Un push en `json_rt/` lanza solo `//json_rt:json_rt` (run `51402240090`, verde).
 - [ ] Enlazar `//json_rt` en `servidor/BUILD.bazel` y migrar `servidor/src/json.rs`.
 - [x] Revisar negociación de `protocolVersion` y tipo/validación de `id` en `servidor/src/mcp.rs`; añadir casos de borde (rama `fix/mcp-protocolo-id`, 18 respuestas, G3-local ✅).
 - [x] Correr G3 en CI (`target=//servidor:servidor`) sobre `fix/mcp-protocolo-id`: run `51354154359`, 18/18.
