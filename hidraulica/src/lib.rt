@@ -337,6 +337,92 @@ pub fn calcular_caudal_circulo(diametro_mm: u64, tirante_mm: u64, pendiente_ppm:
     Some(caudal_circulo(diametro_mm, tirante_mm, pendiente_ppm, n_diezmil))
 }
 
+/// Diámetro, pendiente y n dentro de los rangos del tubo.
+fn tubo_en_rango(diametro_mm: u64, pendiente_ppm: u64, n_diezmil: u64) -> bool
+    ensures { result ≡ true ↔ specs.EnRangoCirculo diametro_mm pendiente_ppm n_diezmil }
+{
+    diametro_mm >= DIAMETRO_MIN_MM
+        && diametro_mm <= DIAMETRO_MAX_MM
+        && pendiente_ppm >= 1
+        && pendiente_ppm <= PENDIENTE_MAX_PPM
+        && n_diezmil >= N_MIN
+        && n_diezmil <= N_MAX
+}
+
+/// El menor tirante (mm) cuyo caudal circular alcanza `caudal_mls` (mL/s), por
+/// bisección entre 0 y el 93 % del diámetro. Como en el trapecio, basta mantener
+/// `Q(bajo) < objetivo ≤ Q(alto)`: no hace falta que el caudal crezca con el tirante.
+pub fn tirante_circulo(diametro_mm: u64, pendiente_ppm: u64, n_diezmil: u64, caudal_mls: u64) -> Option<u64>
+    requires { specs.EnRangoCirculo diametro_mm pendiente_ppm n_diezmil × (1 ≤ caudal_mls) }
+    ensures { specs.EsTiranteCirculo diametro_mm pendiente_ppm n_diezmil caudal_mls result }
+{
+    let tope = 93 * diametro_mm / 100;
+    if caudal_circulo(diametro_mm, tope, pendiente_ppm, n_diezmil) < caudal_mls {
+        return None;
+    }
+    let mut bajo: u64 = 0; // Q(0) = 0 < objetivo
+    let mut alto: u64 = tope;
+    while bajo + 1 < alto {
+        let medio = bajo + (alto - bajo) / 2;
+        if caudal_circulo(diametro_mm, medio, pendiente_ppm, n_diezmil) < caudal_mls {
+            bajo = medio;
+        } else {
+            alto = medio;
+        }
+    }
+    Some(alto)
+}
+
+/// Versión sin precondición de `tirante_circulo`. `None` si algún dato está fuera de
+/// rango, si el caudal es 0, o si ni con el 93 % del diámetro se llega.
+pub fn calcular_tirante_circulo(diametro_mm: u64, pendiente_ppm: u64, n_diezmil: u64, caudal_mls: u64) -> Option<u64>
+    ensures valor {
+        (y : ℕ) → result ≡ Some y
+        → specs.EsTiranteCirculo diametro_mm pendiente_ppm n_diezmil caudal_mls (Some y)
+    }
+    ensures sin_solucion {
+        result ≡ None → specs.EnRangoCirculo diametro_mm pendiente_ppm n_diezmil → 1 ≤ caudal_mls
+        → specs.EsTiranteCirculo diametro_mm pendiente_ppm n_diezmil caudal_mls None
+    }
+{
+    if !tubo_en_rango(diametro_mm, pendiente_ppm, n_diezmil) || caudal_mls < 1 {
+        return None;
+    }
+    tirante_circulo(diametro_mm, pendiente_ppm, n_diezmil, caudal_mls)
+}
+
+/// Froude del tubo en milésimas, con el espejo de la suma de franjas. `None` si algún
+/// dato está fuera de rango, si el tirante es 0 (sin agua) o si el tubo va lleno
+/// (espejo 0: ya no es lámina libre).
+pub fn calcular_froude_circulo(diametro_mm: u64, tirante_mm: u64, pendiente_ppm: u64, n_diezmil: u64) -> Option<u64>
+    ensures valor {
+        (f : ℕ) → result ≡ Some f
+        → specs.EsFroudeCirculo diametro_mm tirante_mm pendiente_ppm n_diezmil f
+    }
+    ensures fuera {
+        result ≡ None
+        → ¬ (specs.EnRangoCirculo diametro_mm pendiente_ppm n_diezmil × (1 ≤ tirante_mm) × (tirante_mm < diametro_mm))
+    }
+{
+    if !tubo_en_rango(diametro_mm, pendiente_ppm, n_diezmil) || tirante_mm < 1 || tirante_mm >= diametro_mm {
+        return None;
+    }
+    let sec = seccion_circulo(diametro_mm, tirante_mm);
+    let a = sec.0 as u128; // entre 10³ y 10¹¹
+    let p = sec.1 as u128; // al menos 2000
+    let ancho = sec.2 as u128; // a lo más 10⁷
+    let radio2_e6 = (a * a * 1_000_000) / (p * p);
+    prove! { radio2_e6 ≤ 25000000000000 };
+    let c = raiz_cubica(radio2_e6 as u64) as u128;
+    let s = raiz_cuadrada(pendiente_ppm * 1_000_000) as u128;
+    // T ≤ 1000·D y A ≥ 1000: el cociente queda por debajo de 1.8·10¹⁷.
+    let num = c * c * s * s * ancho;
+    let den = 9810 * (n_diezmil as u128) * (n_diezmil as u128) * a;
+    let f2 = num / den;
+    prove! { f2 < 18446744073709551616 };
+    Some(raiz_cuadrada(f2 as u64))
+}
+
 fn canal_en_rango(base_mm: u64, pendiente_ppm: u64, n_diezmil: u64) -> bool
     ensures { result ≡ true ↔ specs.EnRangoCanal base_mm pendiente_ppm n_diezmil }
 {

@@ -5,9 +5,9 @@ mod invariants ⦃this_target : ThisTarget⦄ where
 -- variable de su condición (`bajo`). Si el compilador pide otro nombre,
 -- copia el que imprime: nunca lo adivines.
 
-from Rattle.hidraulica.crate.given use raiz_cuadrada-given, raiz_cubica-given, tirante_normal-given, tirante_trapecio-given, seccion_circulo-given
-from Rattle.hidraulica.specs use EsCaudal, EsCaudalTrapecio, EsCirculo
-from RattleGenerated.Prelude use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≡◌, ◌≤◌
+from Rattle.hidraulica.crate.given use raiz_cuadrada-given, raiz_cubica-given, tirante_normal-given, tirante_trapecio-given, seccion_circulo-given, tirante_circulo-given
+from Rattle.hidraulica.specs use EsCaudal, EsCaudalCirculo, EsCaudalTrapecio, EsCirculo
+from RattleGenerated.Prelude use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌≡◌, ◌≤◌
 
 abbrev pub raiz_cuadrada {𝓁} : raiz_cuadrada-given {𝓁, _}
 raiz_cuadrada = record {
@@ -59,4 +59,14 @@ seccion_circulo = record {
       × (2000 * now.k ≤ now.p) × (now.p ≤ 2000 * now.k + 1000 * now.d_mm * now.k)
       × (now.t ≤ 1000 * now.d_mm);
   franjas-measure = λ now. now.y_mm - now.k;
+}
+
+abbrev pub tirante_circulo {𝓁} : tirante_circulo-given {𝓁, _}
+tirante_circulo = record {
+  loop-bajo = λ now.
+      ((q : ℕ) → EsCaudalCirculo now.diametro_mm now.bajo now.pendiente_ppm now.n_diezmil q → q < now.caudal_mls)
+      × ((q : ℕ) → EsCaudalCirculo now.diametro_mm now.alto now.pendiente_ppm now.n_diezmil q → now.caudal_mls ≤ q)
+      × (now.bajo < now.alto)
+      × (now.alto ≤ 93 * now.diametro_mm / 100);
+  loop-bajo-measure = λ now. now.alto - now.bajo;
 }

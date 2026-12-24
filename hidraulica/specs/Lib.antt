@@ -155,3 +155,24 @@ abbrev pub EsCaudalCirculo : (d y s n q : ℕ) → Type 0
 EsCaudalCirculo d y s n q =
     (a : ℕ) × (p : ℕ) × (t : ℕ) × EsCirculo d y a p t
     × EsManning a ((a * a * 1000000) / (p * p)) s n q
+
+-- ---------------------------------------------------------------------------
+-- Etapa 3, W6: tirante y Froude del tubo circular.
+-- ---------------------------------------------------------------------------
+
+-- `Some y`: y es el menor tirante (mm) cuyo caudal en mL/s llega al objetivo t,
+-- buscando solo hasta el 93 % del diámetro (más arriba el tubo casi se llena y el
+-- caudal deja de crecer). `None`: ni con el 93 % del diámetro se llega.
+abbrev pub EsTiranteCirculo : (d s n t : ℕ) → Option ℕ → Type 0
+EsTiranteCirculo d s n t (Some y) =
+    (1 ≤ y) × (y ≤ 93 * d / 100)
+    × ((q : ℕ) → EsCaudalCirculo d y s n q → t ≤ q)
+    × ((q : ℕ) → EsCaudalCirculo d (y - 1) s n q → q < t)
+EsTiranteCirculo d s n t None = (q : ℕ) → EsCaudalCirculo d (93 * d / 100) s n q → q < t
+
+-- f es el Froude del tubo lleno hasta y, en milésimas, con el espejo t de la suma
+-- de franjas.
+abbrev pub EsFroudeCirculo : (d y s n f : ℕ) → Type 0
+EsFroudeCirculo d y s n f =
+    (a : ℕ) × (p : ℕ) × (t : ℕ) × EsCirculo d y a p t
+    × EsFroude a t ((a * a * 1000000) / (p * p)) s n f
