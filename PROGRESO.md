@@ -9,8 +9,9 @@
 - **Módulos:** `hidraulica` CERRADO; `json_rt` (números) CERRADO: `numero_valido` acepta exactamente los números de la RFC 8259, `escalar` redondea a la mitad hacia arriba o rechaza, `decimal` escribe el valor exacto.
 - **Qué no está demostrado:** que `json.rs` lea bien textos, listas y objetos; ahí Rattle solo prueba que no hay comportamiento indefinido.
 - **Etapa 3 (aprobada por Marko, 2026-12-24):** W1 fusionado (PR #16): `caudal_trapecio` en mL/s, probado contra `EsCaudalTrapecio`, y con talud 0 da exactamente el caudal rectangular.
-- **W2 en la rama `proof/hidraulica-tirante-trapecio`:** `tirante_trapecio` da el menor tirante cuyo caudal llega al objetivo, o `None` si ni con 10 m se llega.
-- **Siguiente:** W3 (Froude trapezoidal) en `harness/BACKLOG.md`, cuando W2 esté en `main`.
+- **W2 fusionado (PR #17):** `tirante_trapecio` da el menor tirante cuyo caudal llega al objetivo, o `None` si ni con 10 m se llega.
+- **W3 en la rama `proof/hidraulica-froude-trapecio`:** `froude` da el número de Froude en milésimas a partir del área, el espejo de agua y el radio; `calcular_froude_trapecio` lo aplica al trapecio.
+- **Siguiente:** W4 (herramientas del trapecio en el servidor) en `harness/BACKLOG.md`, cuando W3 esté en `main`.
 
 
 ## Sesión 2026-12-23 (tarde) — Claude: G0 real, CLAUDE.md y G3-local (historial; todo fusionado)
