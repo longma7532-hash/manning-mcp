@@ -21,7 +21,7 @@ pub fn es_cifra_en(b: &[u8], i: usize) -> bool
 /// Evita que un `id` mal formado se refleje tal cual en la respuesta MCP.
 pub fn numero_valido(b: &[u8]) -> bool
     ensures { (result ≡ true) → specs.TerminaEnCifra b.now }
-    ensures gramatica { (result ≡ true) → specs.EsNumeroJson b.now }
+    ensures gramatica { (result ≡ true) ↔ specs.EsNumeroJson b.now }
 {
     let mut i: usize = 0;
     let n = b.len();
@@ -41,6 +41,11 @@ pub fn numero_valido(b: &[u8]) -> bool
     }
     // Hasta aquí: signo opcional [0, a) y parte entera [a, i).
     prove! { (a : ℕ) × specs.Signo b.now a × specs.ParteEntera b.now a i };
+    // Y en cualquier otra lectura de `b` como número, la parte entera termina en el mismo i.
+    prove! {
+        (a : ℕ) → (m : ℕ) → (c : ℕ) → specs.Signo b.now a → specs.ParteEntera b.now a m
+        → specs.ParteFrac b.now m c → specs.ParteExp b.now c (length b.now) → m ≡ i
+    };
     if i < n && b[i] == 46 {
         i = i + 1;
         if !es_cifra_en(b, i) {
@@ -54,6 +59,11 @@ pub fn numero_valido(b: &[u8]) -> bool
     prove! {
         (a : ℕ) × (m : ℕ)
         × specs.Signo b.now a × specs.ParteEntera b.now a m × specs.ParteFrac b.now m i
+    };
+    // Y la fracción también termina en el mismo i.
+    prove! {
+        (a : ℕ) → (m : ℕ) → (c : ℕ) → specs.Signo b.now a → specs.ParteEntera b.now a m
+        → specs.ParteFrac b.now m c → specs.ParteExp b.now c (length b.now) → c ≡ i
     };
     if i < n && (b[i] == 101 || b[i] == 69) {
         i = i + 1;
