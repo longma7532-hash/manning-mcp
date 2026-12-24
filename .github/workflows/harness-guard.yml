@@ -30,3 +30,6 @@ jobs:
         run: |
           rustc --version
           python3 harness/scripts/servidor_local.py
+
+      - name: modelo_numero_json.py (EsNumeroJson = numero_valido = RFC 8259)
+        run: python3 pruebas/modelo_numero_json.py 5

@@ -26,3 +26,10 @@ Registro factual de compuertas ejecutadas. Permite comprobar si cada mejora al h
 - **Tiempo de retroalimentación G0 (higiene + regresión matemática):** `< 30 s`.
 - **Tiempo promedio de iteración sobre `json_rt`:** `< 120 s` una vez enrutado `rattle-verify.yml`.
 - **Poda del harness:** cada `5` iteraciones o al cerrar cada etapa.
+
+## Fase B — `EsNumeroJson`
+
+| Fecha (UTC) | Rama | Target / Compuerta | Run | Tiempo | Acciones | Cache hits | Axiomas | Resultado | Notas |
+|---|---|---|---|---:|---:|---:|---:|---|---|
+| 2026-12-23 | `proof/json-rt-esnumerojson-spec` | `//json_rt:json_rt.dev` (G1) | `51465350603` | — | — | — | 0 | ✅ PASS | B1: specs nuevas sin goals |
+| 2026-12-23 | `proof/json-rt-esnumerojson-spec` | `//json_rt:json_rt` (G2) | `51465695250` | `35.8 s` | 23 | 47 | 0 | ✅ PASS | B1: `EsNumeroJson` tipa; caché completa |

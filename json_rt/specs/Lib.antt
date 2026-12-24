@@ -1,7 +1,7 @@
 -- Definiciones matemáticas de la Capa A de `json_rt`.
 
 from Prim.Native.Nat use suc, zero
-from RattleGenerated.Prelude use Bool, List, Option, Some, None, false, length, true, ℕ, ◌-◌, ◌<◌, ◌↔◌, ◌≡◌, ◌≤◌
+from RattleGenerated.Prelude use Bool, List, Option, Some, None, false, length, true, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌↔◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
 from native.List use get_elem?
 
 -- Dígito ASCII '0' (48) .. '9' (57).
@@ -22,3 +22,47 @@ EsCifraEn xs i = (i < length xs) × EsCifraOpt (get_elem? xs i)
 -- último byte es una cifra.
 abbrev pub TerminaEnCifra : List ℕ → Type 0
 TerminaEnCifra xs = EsCifraEn xs (length xs - 1)
+
+-- ---------------------------------------------------------------------------
+-- Gramática de números JSON (RFC 8259): -?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?
+-- Se describe con cortes: 0 ≤ a ≤ b ≤ c ≤ length xs, donde [0, a) es el signo,
+-- [a, b) la parte entera, [b, c) la fracción y [c, length xs) el exponente.
+-- `pruebas/modelo_numero_json.py` compara esta definición con `numero_valido` y con la
+-- expresión regular en todas las cadenas cortas.
+-- ---------------------------------------------------------------------------
+
+-- El byte k de xs es exactamente v.
+abbrev pub ByteEs : List ℕ → ℕ → ℕ → Type 0
+ByteEs xs k v = get_elem? xs k ≡ Some v
+
+-- Todos los bytes de [i, j) son cifras.
+abbrev pub Digitos : List ℕ → ℕ → ℕ → Type 0
+Digitos xs i j = (i ≤ j) × (j ≤ length xs) × ((k : ℕ) → i ≤ k → k < j → EsCifraEn xs k)
+
+-- Signo opcional: la parte entera empieza en 0, o en 1 si el primer byte es '-'.
+abbrev pub Signo : List ℕ → ℕ → Type 0
+Signo xs a = (a ≡ 0) ⊎ ((a ≡ 1) × ByteEs xs 0 45)
+
+-- Parte entera: un "0" solo, o cifras que no empiezan con '0'.
+abbrev pub ParteEntera : List ℕ → ℕ → ℕ → Type 0
+ParteEntera xs a b = ((b ≡ a + 1) × ByteEs xs a 48) ⊎ ((a < b) × (get_elem? xs a ≢ Some 48) × Digitos xs a b)
+
+-- Fracción opcional: '.' seguido de al menos una cifra.
+abbrev pub ParteFrac : List ℕ → ℕ → ℕ → Type 0
+ParteFrac xs b c = (c ≡ b) ⊎ (ByteEs xs b 46 × (b + 1 < c) × Digitos xs (b + 1) c)
+
+-- Exponente opcional: 'e' o 'E', signo opcional y al menos una cifra desde e.
+abbrev pub ParteExp : List ℕ → ℕ → ℕ → Type 0
+ParteExp xs c d =
+    (d ≡ c)
+    ⊎ ((ByteEs xs c 101 ⊎ ByteEs xs c 69)
+       × (e : ℕ)
+       × ((e ≡ c + 1) ⊎ ((e ≡ c + 2) × (ByteEs xs (c + 1) 43 ⊎ ByteEs xs (c + 1) 45)))
+       × (e < d)
+       × Digitos xs e d)
+
+-- xs es exactamente un número JSON.
+abbrev pub EsNumeroJson : List ℕ → Type 0
+EsNumeroJson xs =
+    (a : ℕ) × (b : ℕ) × (c : ℕ)
+    × Signo xs a × ParteEntera xs a b × ParteFrac xs b c × ParteExp xs c (length xs)

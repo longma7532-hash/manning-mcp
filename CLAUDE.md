@@ -39,6 +39,7 @@ Rápidos, sin Rattle ni Bazel (corren en cualquier máquina con Python 3 y Rust 
 python3 harness/scripts/check_harness.py     # G0: estructura, cero axiomas/unproved, JSONL
 python3 pruebas/modelo_referencia.py         # línea base: 482 L/s, yn = 500 mm, error ≤ 1.031 %
 python3 harness/scripts/servidor_local.py    # G3-local: servidor en Rust estándar vs respuestas_esperadas
+python3 pruebas/modelo_numero_json.py        # EsNumeroJson (spec) = numero_valido = RFC 8259, hasta 6 bytes
 ```
 
 `servidor_local.py` traduce `hidraulica/src/lib.rt` y `servidor/` a Rust estándar (quita contratos,
