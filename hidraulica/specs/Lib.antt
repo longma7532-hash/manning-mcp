@@ -118,3 +118,40 @@ abbrev pub EsFroudeTrapecio : (b z y s n f : ℕ) → Type 0
 EsFroudeTrapecio b z y s n f =
     (w : ℕ) × EsLado z w
     × EsFroude (area_trapecio b z y) (ancho_trapecio b z y) (radio2_trapecio b z y w) s n f
+
+-- ---------------------------------------------------------------------------
+-- Etapa 3, W5: sección circular, sin π ni arcocoseno. El tubo de diámetro d (mm)
+-- se corta en franjas horizontales de 1 mm. Lo que se demuestra es que el código
+-- cumple esta suma de franjas; cuánto se parece al círculo real lo MIDE
+-- `pruebas/modelo_secciones.py` frente a Manning en punto flotante.
+-- Unidades: área en 10⁻³ mm²; perímetro y espejo en 10⁻³ mm.
+-- ---------------------------------------------------------------------------
+
+-- |x − y| en ℕ (la resta para en 0, así que un lado siempre es 0).
+abbrev pub distancia : ℕ → ℕ → ℕ
+distancia x y = (x - y) + (y - x)
+
+-- Tubo de diámetro d lleno hasta y mm: a es el área, p el perímetro mojado y t el
+-- espejo de agua. La franja k (de k a k+1 mm) suma su ancho a media altura,
+-- w = ⌊√((2k+1)·(2d−2k−1))·10³⌋, y los dos lados entre el espejo de abajo t0 y el
+-- de arriba t: l = ⌊√((2·10³)² + (t − t0)²)⌋.
+abbrev pub EsCirculo : (d y a p t : ℕ) → Type 0
+EsCirculo d zero a p t = (a ≡ 0) × (p ≡ 0) × (t ≡ 0)
+EsCirculo d (suc k) a p t =
+    (a0 : ℕ) × (p0 : ℕ) × (t0 : ℕ) × (w : ℕ) × (l : ℕ)
+    × EsCirculo d k a0 p0 t0
+    × EsRaizCuadrada ((2 * k + 1) * (2 * d - (2 * k + 1)) * 1000000) w
+    × EsRaizCuadrada (4 * (k + 1) * (d - (k + 1)) * 1000000) t
+    × EsRaizCuadrada (4000000 + distancia t t0 * distancia t t0) l
+    × (a ≡ a0 + w) × (p ≡ p0 + l)
+
+-- Rangos del tubo: diámetro de 100 mm a 10 m; pendiente y n como en el canal.
+abbrev pub EnRangoCirculo : (d s n : ℕ) → Type 0
+EnRangoCirculo d s n = (100 ≤ d) × (d ≤ 10000) × (1 ≤ s) × (s ≤ 200000) × (50 ≤ n) × (n ≤ 500)
+
+-- q es el caudal del tubo lleno hasta y, en mL/s. Con y = 0 el perímetro es 0 y la
+-- división da 0 en ℕ, así que q = 0.
+abbrev pub EsCaudalCirculo : (d y s n q : ℕ) → Type 0
+EsCaudalCirculo d y s n q =
+    (a : ℕ) × (p : ℕ) × (t : ℕ) × EsCirculo d y a p t
+    × EsManning a ((a * a * 1000000) / (p * p)) s n q

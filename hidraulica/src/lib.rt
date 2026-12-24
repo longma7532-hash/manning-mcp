@@ -25,6 +25,8 @@ pub const PENDIENTE_MAX_PPM: u64 = 200_000;
 pub const N_MIN: u64 = 50;
 pub const N_MAX: u64 = 500;
 pub const TALUD_MAX_MIL: u64 = 10_000;
+pub const DIAMETRO_MIN_MM: u64 = 100;
+pub const DIAMETRO_MAX_MM: u64 = 10_000;
 
 /// El mayor `r` con `r·r ≤ x`, por bisección.
 pub fn raiz_cuadrada(x: u64) -> u64
@@ -259,6 +261,80 @@ pub fn calcular_froude_trapecio(base_mm: u64, talud_mil: u64, tirante_mm: u64, p
     let radio2_e6 = (a * a * 1_000_000_000_000) / (p * p);
     prove! { radio2_e6 ≤ 100000000000000 };
     Some(froude(area, ancho, radio2_e6 as u64, pendiente_ppm, n_diezmil))
+}
+
+/// Área, perímetro mojado y espejo de agua de un tubo de diámetro `d_mm` lleno hasta
+/// `y_mm`, sumando franjas horizontales de 1 mm (sin π ni arcocoseno). Área en
+/// 10⁻³ mm²; perímetro y espejo en 10⁻³ mm.
+pub fn seccion_circulo(d_mm: u64, y_mm: u64) -> (u64, u64, u64)
+    requires { (100 ≤ d_mm) × (d_mm ≤ 10000) × (y_mm ≤ d_mm) }
+    ensures {
+        specs.EsCirculo d_mm y_mm result.0 result.1 result.2
+        × (1000 * y_mm ≤ result.0) × (result.0 ≤ 1000 * d_mm * y_mm)
+        × (2000 * y_mm ≤ result.1) × (result.1 ≤ 2000 * y_mm + 1000 * d_mm * y_mm)
+        × (result.2 ≤ 1000 * d_mm)
+    }
+{
+    let mut k: u64 = 0;
+    let mut a: u64 = 0;
+    let mut p: u64 = 0;
+    let mut t: u64 = 0;
+    'franjas: while k < y_mm {
+        // Ancho a media altura de la franja: 2·√((k+½)(d−k−½)) mm.
+        let w = raiz_cuadrada((2 * k + 1) * (2 * d_mm - (2 * k + 1)) * 1_000_000);
+        // Espejo en la altura k+1: 2·√((k+1)(d−k−1)) mm.
+        let t1 = raiz_cuadrada(4 * (k + 1) * (d_mm - (k + 1)) * 1_000_000);
+        let dt = if t1 >= t { t1 - t } else { t - t1 };
+        // Los dos lados de la franja: 1 mm de alto cada uno y dt/2 de ancho.
+        let l = raiz_cuadrada(4_000_000 + dt * dt);
+        prove! { (1000 ≤ w) × (w ≤ 1000 * d_mm) };
+        prove! { t1 ≤ 1000 * d_mm };
+        prove! { (2000 ≤ l) × (l ≤ 2000 + dt) };
+        a = a + w;
+        p = p + l;
+        t = t1;
+        k = k + 1;
+    }
+    (a, p, t)
+}
+
+/// Caudal de un tubo circular parcialmente lleno, en mL/s.
+pub fn caudal_circulo(diametro_mm: u64, tirante_mm: u64, pendiente_ppm: u64, n_diezmil: u64) -> u64
+    requires { specs.EnRangoCirculo diametro_mm pendiente_ppm n_diezmil × (tirante_mm ≤ diametro_mm) }
+    ensures { specs.EsCaudalCirculo diametro_mm tirante_mm pendiente_ppm n_diezmil result }
+{
+    let sec = seccion_circulo(diametro_mm, tirante_mm);
+    let a = sec.0 as u128; // a lo más 10¹¹
+    let p = sec.1 as u128;
+    // Con tirante 0 el perímetro es 0: no se divide. Si no, R ≤ D/2 y R²·10⁶ ≤ 2.5·10¹³.
+    let radio2_e6 = if tirante_mm == 0 { 0 } else { (a * a * 1_000_000) / (p * p) };
+    prove! { radio2_e6 ≤ 25000000000000 };
+
+    let c = raiz_cubica(radio2_e6 as u64);
+    let s = raiz_cuadrada(pendiente_ppm * 1_000_000);
+
+    // A·c·s ≤ 10¹¹ · 46 416 · 447 214 ≈ 2.1·10²¹: cabe en u128.
+    let q = (a * (c as u128) * (s as u128)) / (1_000_000_000 * (n_diezmil as u128));
+    q as u64
+}
+
+/// Versión sin precondición de `caudal_circulo`: `None` si algún dato está fuera de
+/// rango o si el tirante pasa el diámetro.
+pub fn calcular_caudal_circulo(diametro_mm: u64, tirante_mm: u64, pendiente_ppm: u64, n_diezmil: u64) -> Option<u64>
+    ensures valor {
+        (q : ℕ) → result ≡ Some q
+        → specs.EsCaudalCirculo diametro_mm tirante_mm pendiente_ppm n_diezmil q
+    }
+    ensures fuera {
+        result ≡ None → ¬ (specs.EnRangoCirculo diametro_mm pendiente_ppm n_diezmil × (tirante_mm ≤ diametro_mm))
+    }
+{
+    if diametro_mm < DIAMETRO_MIN_MM || diametro_mm > DIAMETRO_MAX_MM
+        || pendiente_ppm < 1 || pendiente_ppm > PENDIENTE_MAX_PPM
+        || n_diezmil < N_MIN || n_diezmil > N_MAX || tirante_mm > diametro_mm {
+        return None;
+    }
+    Some(caudal_circulo(diametro_mm, tirante_mm, pendiente_ppm, n_diezmil))
 }
 
 fn canal_en_rango(base_mm: u64, pendiente_ppm: u64, n_diezmil: u64) -> bool

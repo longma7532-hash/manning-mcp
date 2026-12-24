@@ -42,10 +42,10 @@ Plan aprobado por Marko (2026-12-24), un PR por paso con base `main`; lo nuevo d
 - [x] W1. `caudal_trapecio` y `calcular_caudal_trapecio` (`EsCaudalTrapecio`, cláusulas `valor` y `fuera`); teorema de control `trapecio-z0-rectangular` (con z = 0, mL/s ÷ 1000 = caudal rectangular). Modelo `pruebas/modelo_secciones.py` en harness-guard. Rama `proof/hidraulica-caudal-trapecio` (PR #16).
 - [x] W2. `tirante_trapecio` y `calcular_tirante_trapecio` (`EsTiranteTrapecio`, cláusulas `valor` y `sin_solucion`), misma bisección que `tirante_normal`. Rama `proof/hidraulica-tirante-trapecio` (PR #17).
 - [x] W3. `froude` (común a toda sección: `EsFroude`) y `calcular_froude_trapecio` (`EsFroudeTrapecio`, cláusulas `valor` y `fuera`, con 1 ≤ tirante). Rama `proof/hidraulica-froude-trapecio` (PR #18).
-- [x] W4. Herramientas `caudal_canal_trapezoidal` y `tirante_normal_trapezoidal` al final de `tools/list` (Q con 6 decimales, Froude con 3 y régimen). `sesion.jsonl` id 13 usa ahora `caudal_canal_parabolico` como herramienta desconocida. 8 casos nuevos (37 respuestas); de las 29 anteriores solo cambia la id 2. Rama `feat/servidor-trapecio`.
-- [ ] W5. Caudal circular.
+- [x] W4. Herramientas `caudal_canal_trapezoidal` y `tirante_normal_trapezoidal` al final de `tools/list` (Q con 6 decimales, Froude con 3 y régimen). `sesion.jsonl` id 13 usa ahora `caudal_canal_parabolico` como herramienta desconocida. 8 casos nuevos (37 respuestas); de las 29 anteriores solo cambia la id 2. Rama `feat/servidor-trapecio` (PR #19).
+- [x] W5. `seccion_circulo` suma franjas de 1 mm (área, perímetro y espejo) y `caudal_circulo` / `calcular_caudal_circulo` dan el caudal en mL/s, probados contra `EsCirculo` y `EsCaudalCirculo`; con tirante 0 da 0 sin dividir. Diámetro 100 mm a 10 m. Rama `proof/hidraulica-circulo`.
 - [ ] W6. Tirante y Froude circular.
-- [ ] W7. Servidor circular.
+- [ ] W7. Servidor circular. Pedido por Marko (2026-12-24): agregar casos de prueba con Froude 0.979, 0.980, 1.020 y 1.021 (los bordes del régimen "cercano al crítico"), y actualizar en `CLAUDE.md` la lista de herramientas.
 - [ ] W8. Cierre y tabla para HCanales.
 
 ## Fase C — Integración MCP y CI

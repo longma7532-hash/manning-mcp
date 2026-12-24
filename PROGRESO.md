@@ -11,8 +11,9 @@
 - **Etapa 3 (aprobada por Marko, 2026-12-24):** W1 fusionado (PR #16): `caudal_trapecio` en mL/s, probado contra `EsCaudalTrapecio`, y con talud 0 da exactamente el caudal rectangular.
 - **W2 fusionado (PR #17):** `tirante_trapecio` da el menor tirante cuyo caudal llega al objetivo, o `None` si ni con 10 m se llega.
 - **W3 fusionado (PR #18):** `froude` da el número de Froude en milésimas a partir del área, el espejo de agua y el radio; `calcular_froude_trapecio` lo aplica al trapecio.
-- **W4 en la rama `feat/servidor-trapecio`:** el servidor ofrece `caudal_canal_trapezoidal` y `tirante_normal_trapezoidal`, con Froude y régimen; 37 respuestas en `pruebas/`, las 8 nuevas calculadas aparte con `modelo_secciones.py`.
-- **Siguiente:** W5 (caudal circular) en `harness/BACKLOG.md`, cuando W4 esté en `main`.
+- **W4 fusionado (PR #19):** el servidor ofrece `caudal_canal_trapezoidal` y `tirante_normal_trapezoidal`, con Froude y régimen; 37 respuestas en `pruebas/`, las 8 nuevas calculadas aparte con `modelo_secciones.py`.
+- **W5 en la rama `proof/hidraulica-circulo`:** `caudal_circulo` da el caudal de un tubo de 100 mm a 10 m, sumando franjas de 1 mm; probado contra la suma de franjas. Frente al círculo real se mide: 0.26 % de error máximo.
+- **Siguiente:** W6 (tirante y Froude circular) en `harness/BACKLOG.md`, cuando W5 esté en `main`.
 
 
 ## Sesión 2026-12-23 (tarde) — Claude: G0 real, CLAUDE.md y G3-local (historial; todo fusionado)

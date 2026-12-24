@@ -5,8 +5,8 @@ mod invariants ⦃this_target : ThisTarget⦄ where
 -- variable de su condición (`bajo`). Si el compilador pide otro nombre,
 -- copia el que imprime: nunca lo adivines.
 
-from Rattle.hidraulica.crate.given use raiz_cuadrada-given, raiz_cubica-given, tirante_normal-given, tirante_trapecio-given
-from Rattle.hidraulica.specs use EsCaudal, EsCaudalTrapecio
+from Rattle.hidraulica.crate.given use raiz_cuadrada-given, raiz_cubica-given, tirante_normal-given, tirante_trapecio-given, seccion_circulo-given
+from Rattle.hidraulica.specs use EsCaudal, EsCaudalTrapecio, EsCirculo
 from RattleGenerated.Prelude use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≡◌, ◌≤◌
 
 abbrev pub raiz_cuadrada {𝓁} : raiz_cuadrada-given {𝓁, _}
@@ -47,4 +47,16 @@ tirante_trapecio = record {
       × (now.bajo < now.alto)
       × (now.alto ≤ 10000);
   loop-bajo-measure = λ now. now.alto - now.bajo;
+}
+
+-- Suma de franjas del círculo: lo sumado hasta la franja k cumple EsCirculo, con
+-- las cotas que usa el caudal (R ≤ D/2) y las que impiden el desborde.
+abbrev pub seccion_circulo {𝓁} : seccion_circulo-given {𝓁, _}
+seccion_circulo = record {
+  franjas = λ now.
+      (now.k ≤ now.y_mm) × EsCirculo now.d_mm now.k now.a now.p now.t
+      × (1000 * now.k ≤ now.a) × (now.a ≤ 1000 * now.d_mm * now.k)
+      × (2000 * now.k ≤ now.p) × (now.p ≤ 2000 * now.k + 1000 * now.d_mm * now.k)
+      × (now.t ≤ 1000 * now.d_mm);
+  franjas-measure = λ now. now.y_mm - now.k;
 }
