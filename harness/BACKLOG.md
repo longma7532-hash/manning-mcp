@@ -23,7 +23,7 @@
 - [x] Crear `json_rt/proofs/Invariants.antt` con invariante `now.i ≤ length now.b` y medida `length now.b - now.i` (`d0a3124`).
 - [x] Ampliar `default_tactic` / lemas en `json_rt/proofs/Lib.antt`: no hizo falta, `auto` cerró todo.
 - [x] Pasar `bazel build //json_rt:json_rt` sin axiomas ni `proved = False` (run `51254881201`).
-- [ ] Definir `EsNumeroJson` y `ensures` en `numero_valido`; luego portar `escalar()` y `decimal()` con contrato de redondeo.
+- [x] Definir `EsNumeroJson` y `ensures` en `numero_valido`; luego portar `escalar()` y `decimal()` con contrato de redondeo.
   - Plan aprobado por Marko (2026-12-23), un PR por paso con base `main`:
     - [x] B0. `ensures` débil: `result ≡ true → specs.TerminaEnCifra b.now`. Fusionado (PR #5 vía #6).
     - [x] B1. `json_rt/specs/Lib.antt`: `ByteEs`, `Digitos`, `Signo`, `ParteEntera`, `ParteFrac`, `ParteExp` y `EsNumeroJson` (cortes `a ≤ b ≤ c ≤ length xs`), sin cambiar definiciones existentes. `pruebas/modelo_numero_json.py`: coincide con `numero_valido` y la RFC 8259 en 5 380 840 cadenas de hasta 7 bytes. G2 verde (run `51465695250`). Rama `proof/json-rt-esnumerojson-spec`.
@@ -32,14 +32,15 @@
     - [x] B4. Portar `escalar()` y `decimal()` a `json_rt` con contrato de redondeo.
         - [x] B4a. `escalar` con `ensures valor` y `ensures rechazo` (`Escalado`, redondeo a la mitad hacia arriba); modelo `pruebas/modelo_escalar.py` en harness-guard.
         - [x] B4b. `decimal` con su contrato (`EsDecimal`, `Numerador`, largo exacto, `SinCerosIzquierda`); modelo `pruebas/modelo_decimal.py` en harness-guard.
-    - [ ] B5. Enlazar `//json_rt` en `servidor/BUILD.bazel` y reemplazar `servidor/src/json.rs`; `rattle_targets.py` debe verificar también `//servidor:servidor` ante cambios en `json_rt/` (con caso en `--probar`) y `servidor_local.py` debe compilar también `json_rt`.
+    - [x] B5. `//json_rt` enlazado en `servidor/BUILD.bazel`; `json.rs` ya no tiene copias de `es_cifra*`, `numero_valido`, `escalar` ni `decimal`. `rattle_targets.py` verifica también `//servidor:servidor` ante cambios en `json_rt/`, `servidor_local.py` compila `json_rt` y hay 9 casos nuevos en `pruebas/` (29 respuestas). Rama `feat/servidor-json-rt`.
+- [ ] Resto de `json.rs` (textos, listas, objetos: `analizar`) en Rattle puro con contrato. Sin plan todavía; lo decide Marko.
 
 ## Fase C — Integración MCP y CI
 
 - [x] Inspeccionar completo `.github/workflows/rattle-verify.yml` y enrutar el target por carpeta modificada: job `plan` + matriz con `harness/scripts/rattle_targets.py` (rama `harness/ci-por-carpeta`; autoprueba 11/11, actionlint ✅). El guardrail anti-axiomas ahora cubre también `json_rt/`.
 - [x] Push solo de docs no lanza `verify` (run `51356277210`: `plan` 5 s, `verify` omitido).
 - [x] Un push en `json_rt/` lanza solo `//json_rt:json_rt` (run `51402240090`, verde).
-- [ ] Enlazar `//json_rt` en `servidor/BUILD.bazel` y migrar `servidor/src/json.rs`.
+- [x] Enlazar `//json_rt` en `servidor/BUILD.bazel` y migrar los números de `servidor/src/json.rs` (B5).
 - [x] Revisar negociación de `protocolVersion` y tipo/validación de `id` en `servidor/src/mcp.rs`; añadir casos de borde (rama `fix/mcp-protocolo-id`, 18 respuestas, G3-local ✅).
 - [x] Correr G3 en CI (`target=//servidor:servidor`) sobre `fix/mcp-protocolo-id`: run `51354154359`, 18/18.
 - [x] Herramienta desconocida o `tools/call` sin `name` → error JSON-RPC `-32602` (decidido por Marko; rama `fix/correcciones-32602`, 20 respuestas).
