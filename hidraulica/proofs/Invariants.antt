@@ -5,8 +5,8 @@ mod invariants ⦃this_target : ThisTarget⦄ where
 -- variable de su condición (`bajo`). Si el compilador pide otro nombre,
 -- copia el que imprime: nunca lo adivines.
 
-from Rattle.hidraulica.crate.given use raiz_cuadrada-given, raiz_cubica-given, tirante_normal-given
-from Rattle.hidraulica.specs use EsCaudal
+from Rattle.hidraulica.crate.given use raiz_cuadrada-given, raiz_cubica-given, tirante_normal-given, tirante_trapecio-given
+from Rattle.hidraulica.specs use EsCaudal, EsCaudalTrapecio
 from RattleGenerated.Prelude use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≡◌, ◌≤◌
 
 abbrev pub raiz_cuadrada {𝓁} : raiz_cuadrada-given {𝓁, _}
@@ -34,6 +34,16 @@ tirante_normal = record {
   loop-bajo = λ now.
       ((q : ℕ) → EsCaudal now.base_mm now.bajo now.pendiente_ppm now.n_diezmil q → q < now.caudal_ls)
       × ((q : ℕ) → EsCaudal now.base_mm now.alto now.pendiente_ppm now.n_diezmil q → now.caudal_ls ≤ q)
+      × (now.bajo < now.alto)
+      × (now.alto ≤ 10000);
+  loop-bajo-measure = λ now. now.alto - now.bajo;
+}
+
+abbrev pub tirante_trapecio {𝓁} : tirante_trapecio-given {𝓁, _}
+tirante_trapecio = record {
+  loop-bajo = λ now.
+      ((q : ℕ) → EsCaudalTrapecio now.base_mm now.talud_mil now.bajo now.pendiente_ppm now.n_diezmil q → q < now.caudal_mls)
+      × ((q : ℕ) → EsCaudalTrapecio now.base_mm now.talud_mil now.alto now.pendiente_ppm now.n_diezmil q → now.caudal_mls ≤ q)
       × (now.bajo < now.alto)
       × (now.alto ≤ 10000);
   loop-bajo-measure = λ now. now.alto - now.bajo;

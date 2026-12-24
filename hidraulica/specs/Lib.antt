@@ -90,3 +90,12 @@ radio2_trapecio b z y w =
 abbrev pub EsCaudalTrapecio : (b z y s n q : ℕ) → Type 0
 EsCaudalTrapecio b z y s n q =
     (w : ℕ) × EsLado z w × EsManning (area_trapecio b z y) (radio2_trapecio b z y w) s n q
+
+-- `Some y`: y es el menor tirante (mm) cuyo caudal en mL/s llega al objetivo t.
+-- `None`: ni con 10 m de tirante se llega.
+abbrev pub EsTiranteTrapecio : (b z s n t : ℕ) → Option ℕ → Type 0
+EsTiranteTrapecio b z s n t (Some y) =
+    (1 ≤ y) × (y ≤ 10000)
+    × ((q : ℕ) → EsCaudalTrapecio b z y s n q → t ≤ q)
+    × ((q : ℕ) → EsCaudalTrapecio b z (y - 1) s n q → q < t)
+EsTiranteTrapecio b z s n t None = (q : ℕ) → EsCaudalTrapecio b z 10000 s n q → q < t

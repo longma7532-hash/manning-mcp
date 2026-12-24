@@ -42,3 +42,4 @@ Registro factual de compuertas ejecutadas. Permite comprobar si cada mejora al h
 | 2026-12-24 | `feat/servidor-json-rt` | `servidor_local.py` (G3-local) | — | — | — | — | 0 | ✅ PASS | B5: 29/29 respuestas con `json_rt` enlazado; código viejo contra nuevo, 9 034 773 comparaciones y 0 diferencias; 9 errores puestos a propósito, los 9 detectados |
 | 2026-12-24 | `proof/hidraulica-caudal-trapecio` | `//hidraulica:hidraulica.dev` (G1, local) | — | — | — | — | 0 | ✅ PASS | W1: caudal trapezoidal y teorema z = 0; 5 errores puestos a propósito en el código, los 5 rechazados |
 | 2026-12-24 | `proof/hidraulica-caudal-trapecio` | `//hidraulica:hidraulica` (G2, local) | — | `17.3 s` | — | — | 0 | ✅ PASS | W1: build completo en local |
+| 2026-12-24 | `proof/hidraulica-tirante-trapecio` | `//hidraulica:hidraulica.dev` (G1, local) | — | — | — | — | 0 | ✅ PASS | W2: tirante trapezoidal; 5 errores puestos a propósito en el código, los 5 rechazados |
