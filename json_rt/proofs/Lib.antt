@@ -2,8 +2,16 @@ from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 
 pub mod Escalar
+pub mod Decimal
 
 from Rattle.json_rt.crate.needs use
+    decimal-ceros-init-goal,
+    decimal-ceros-preserved-goal,
+    decimal-entera-preserved-goal,
+    decimal-frac-preserved-goal,
+    decimal-prove-goal,
+    decimal-prove-2-goal,
+    decimal-returns-goal,
     escalar-ent-preserved-goal,
     escalar-frac-preserved-goal,
     escalar-prove-4-goal,
@@ -15,12 +23,20 @@ from Rattle.json_rt.specs use Digitos, EsCifra, ParteExp, ValorCifras
 from Rattle.json_rt.crate.proofs.Escalar use
     corte-despues, cota-resto, digito-en, digitos-paso, escalado-corto, escalado-cota-inf,
     escalado-queda, escalado-sube, at-drop, valor-paso, valor-prefijo, ventana-paso
-from native.List use drop_of_length-le, length-drop, take-length
+from native.List use drop_of_length-le, length-drop, take-length, length-append, take-append_of_le, drop-append_of_le, take-take
+from native.Nat use div-add-mod', div-eq_of_lt
+from Rattle.json_rt.crate.proofs.Decimal use cociente-paso, digitos-igual, digitos-snoc, pot10-div, sin-cero-izq, u64-bajo-pot10
+from Rattle.json_rt.crate.proofs.Escalar use pot10-pos, valor-snoc, valor-split
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_end, at_front, at_take
+from Rattle.core.specs.Lemmas.Text.Utf8 use encode_ascii
+from Rattle.core.specs.Text.Utf8 use encode
+from std.List use ◌++◌
+from std.Logic use inl, inr
 from std.Path use ap, refl, sym, subst, ◌∙◌
 from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound
 from native.List use get_elem?
 from RattleGenerated.Prelude use Some, ◌⊎◌
-from RattleGenerated.Prelude use [], drop, take, ◌-◌
+from RattleGenerated.Prelude use [], drop, take, ◌-◌, ◌∷◌, ◌/◌
 from RattleGenerated.Prelude use inl, inr, length, ◌≡◌
 
 from Rattle.core.specs.Lemmas.Auto use auto
@@ -259,4 +275,208 @@ escalar-prove-4 known =
       let ec = escalado-corto (ValorCifras 0 (take p xs)) [] d omega in
       ( λ h5. absurd (omega (h5, way.siguiente-is))
       , λ _. grind (ec, vacio, hp, hE, hFr, way.fraccion-is, hU) )
+  ]
+
+-- ---------------------------------------------------------------------------
+-- `decimal` (B4b). Los lemas están en `Decimal.antt`.
+-- ---------------------------------------------------------------------------
+
+-- valor = q · 10^decimales + r con r < 10^decimales; con decimales > 19, q = 0 y r = valor.
+pub decimal-prove {𝓁} : decimal-prove-goal {𝓁}
+decimal-prove known =
+  let d = known.args.decimales in
+  let dos64 : 2 ^ 64 ≡ 18446744073709551616 = refl in
+  elim known.if-decimales-le19.branch [
+    inl way ↦
+      let inv = way.escala.invariant in
+      let esc : way.escala.escala ≡ 10 ^ d = grind (inv.2, inv.0, way.escala-test.is) in
+      let pos : 0 < way.escala.escala = grind (esc, pot10-pos d) in
+      ( grind (way.q-is, way.q.is, way.r-is, way.r.is, esc, known.v.is,
+          div-add-mod' known.v.result way.escala.escala)
+      , grind (way.r-is, way.r.is, esc, pos) )
+  | inr way ↦
+      ( grind (way.q-is, way.r-is, known.v.is)
+      , omega (way.r-is, known.v.is, known.ranges.valor, dos64, u64-bajo-pot10 d (omega way.if-decimales-le19.is)) )
+  ]
+
+-- Una cifra más de la parte entera: la cifra j - 1 de q.
+pub decimal-entera-preserved {𝓁} : decimal-entera-preserved-goal {𝓁}
+decimal-entera-preserved known =
+  let inv = known.entera.invariant in
+  let s = known.entera.s in
+  let j = known.entera.j in
+  let q = known.if-decimales-le19.q in
+  let c = known.c.result in
+  let pot : known.entera.pot ≡ 10 ^ (j - 1) = inv.2 known.entera-test.is in
+  let chica : c < 10 = grind known.c.is in
+  let enc : encode (48 + c) ≡ [ 48 + c ] = encode_ascii (omega chica) in
+  let hs : known.borrow-push.new ≡ s ++ [ 48 + c ] = known.push.ensures.value ∙ ap (λ l. s ++ l) enc in
+  let cifra : EsCifra (48 + c) = (omega, omega chica) in
+  let largo : length (s ++ [ 48 + c ]) ≡ length s + 1 = grind (length-append s [ 48 + c ]) in
+  let ej : j ≡ (j - 1) + 1 = omega known.entera-test.is in
+  let paso = cociente-paso q (j - 1) in
+  let dig : Digitos (s ++ [ 48 + c ]) 0 (length (s ++ [ 48 + c ])) =
+    subst (λ n. Digitos (s ++ [ 48 + c ]) 0 n) (sym largo) (digitos-snoc s 0 (48 + c) inv.4 cifra) in
+  ( omega (known.j.is, inv.0)
+  , inv.1
+  , λ h.
+      let e : j - 1 ≡ (j - 2) + 1 = omega (h, known.j.is) in
+      grind (known.pot.is, pot, ap (λ k. 10 ^ k) e, pot10-div (j - 2), known.j.is)
+  , grind (hs, largo, inv.3, known.j.is, inv.0, known.entera-test.is)
+  , subst (λ l. Digitos l 0 (length l)) (sym hs) dig
+  , grind (hs, valor-snoc 0 (48 + c) s, inv.5, known.c.is, pot, known.j.is, paso, ap (λ k. q / 10 ^ k) ej) )
+
+-- La parte entera: j llegó a 0, así que las cifras valen q; su primera cifra no es '0'.
+pub decimal-prove-2 {𝓁} : decimal-prove-2-goal {𝓁}
+decimal-prove-2 known =
+  let inv = known.entera.invariant in
+  let li = known.largo.invariant in
+  let s = known.entera.s in
+  let q = known.if-decimales-le19.q in
+  let j0 : known.entera.j ≡ 0 = omega known.entera-test.is in
+  let largo : length s ≡ known.largo.j = grind (inv.3, j0) in
+  let vale : ValorCifras 0 s ≡ q = grind (inv.5, j0) in
+  let hp : known.len-p.result ≡ length s = known.len-p.ensures.value in
+  ( grind (inv.4, hp)
+  , vale
+  , hp
+  , omega (hp, largo, li.0)
+  , λ h.
+      let grande : 10 ^ (length s - 1) ≤ ValorCifras 0 s = grind (li.5 (omega (h, hp, largo)), li.2, largo, vale) in
+      sin-cero-izq s inv.4 (omega (h, hp)) grande )
+
+-- Antes de los ceros: el texto es la parte entera y el punto.
+pub decimal-ceros-init {𝓁} : decimal-ceros-init-goal {𝓁}
+decimal-ceros-init known =
+  let s0 = known.entera.s in
+  let c2 = known.prove-2 in
+  let p = known.len-p.result in
+  let enc : encode 46 ≡ [ 46 ] = encode_ascii omega in
+  let hs : known.borrow-push-then-decimales-gt0.new ≡ s0 ++ [ 46 ] =
+    known.push-then-decimales-gt0.ensures.value ∙ ap (λ l. s0 ++ l) enc in
+  let largo : length known.borrow-push-then-decimales-gt0.new ≡ p + 1 =
+    grind (hs, length-append s0 [ 46 ], c2.2) in
+  let vacio : drop (p + 1) known.borrow-push-then-decimales-gt0.new ≡ [] =
+    drop_of_length-le known.borrow-push-then-decimales-gt0.new (omega largo) in
+  let cero : known.if-decimales-le19.r / 10 ^ known.args.decimales ≡ 0 = div-eq_of_lt known.prove.1 in
+  ( omega
+  , omega largo
+  , grind (largo, take-length known.borrow-push-then-decimales-gt0.new)
+  , omega largo
+  , (omega, omega largo, λ k desde hasta. absurd (omega (desde, hasta, largo)))
+  , grind (vacio, cero) )
+
+-- Un cero más, mientras faltan más de 20 cifras: r < 2^64 ≤ 10^20 no tiene cifras allí.
+pub decimal-ceros-preserved {𝓁} : decimal-ceros-preserved-goal {𝓁}
+decimal-ceros-preserved known =
+  let inv = known.ceros.invariant in
+  let s = known.ceros.s in
+  let m = known.ceros.m in
+  let p = known.len-p.result in
+  let r = known.if-decimales-le19.r in
+  let enc : encode 48 ≡ [ 48 ] = encode_ascii omega in
+  let hs : known.borrow-push-then-decimales-gt0-2.new ≡ s ++ [ 48 ] =
+    known.push-then-decimales-gt0-2.ensures.value ∙ ap (λ l. s ++ l) enc in
+  let largo : length (s ++ [ 48 ]) ≡ length s + 1 = grind (length-append s [ 48 ]) in
+  let dos64 : 2 ^ 64 ≡ 18446744073709551616 = refl in
+  let chico : r < 18446744073709551616 = omega (known.prove.0, known.ranges.valor, dos64) in
+  let cero_m : r / 10 ^ m ≡ 0 = div-eq_of_lt (omega (chico, u64-bajo-pot10 m (omega known.ceros-test.is))) in
+  let cero_m1 : r / 10 ^ (m - 1) ≡ 0 = div-eq_of_lt (omega (chico, u64-bajo-pot10 (m - 1) (omega known.ceros-test.is))) in
+  let tomar : take (p + 1) (s ++ [ 48 ]) ≡ take (p + 1) s = take-append_of_le (p + 1) s [ 48 ] inv.1 in
+  let soltar : drop (p + 1) (s ++ [ 48 ]) ≡ drop (p + 1) s ++ [ 48 ] = drop-append_of_le (p + 1) s [ 48 ] inv.1 in
+  let dig : Digitos (s ++ [ 48 ]) (p + 1) (length (s ++ [ 48 ])) =
+    subst (λ n. Digitos (s ++ [ 48 ]) (p + 1) n) (sym largo)
+      (digitos-snoc s (p + 1) 48 (grind inv.4) (omega, omega)) in
+  ( omega (known.m.is, inv.0)
+  , grind (hs, largo, inv.1)
+  , grind (hs, tomar, inv.2)
+  , grind (hs, largo, inv.3, known.m.is, inv.0, known.ceros-test.is)
+  , subst (λ l. Digitos l (p + 1) (length l)) (sym hs) dig
+  , grind (hs, soltar, valor-snoc 0 48 (drop (p + 1) s), inv.5, cero_m, cero_m1, known.m.is) )
+
+-- Una cifra más de la fracción: la cifra m - 1 de r.
+pub decimal-frac-preserved {𝓁} : decimal-frac-preserved-goal {𝓁}
+decimal-frac-preserved known =
+  let inv = known.frac.invariant in
+  let s = known.frac.s in
+  let m = known.frac.m in
+  let p = known.len-p.result in
+  let r = known.if-decimales-le19.r in
+  let c = known.c.result in
+  let pot : known.frac.pot2 ≡ 10 ^ (m - 1) = inv.2 known.frac-test.is in
+  let chica : c < 10 = grind known.c.is in
+  let enc : encode (48 + c) ≡ [ 48 + c ] = encode_ascii (omega chica) in
+  let hs : known.borrow-push-then-decimales-gt0-3.new ≡ s ++ [ 48 + c ] =
+    known.push-then-decimales-gt0-3.ensures.value ∙ ap (λ l. s ++ l) enc in
+  let cifra : EsCifra (48 + c) = (omega, omega chica) in
+  let largo : length (s ++ [ 48 + c ]) ≡ length s + 1 = grind (length-append s [ 48 + c ]) in
+  let em : m ≡ (m - 1) + 1 = omega known.frac-test.is in
+  let paso = cociente-paso r (m - 1) in
+  let tomar : take (p + 1) (s ++ [ 48 + c ]) ≡ take (p + 1) s = take-append_of_le (p + 1) s [ 48 + c ] inv.3 in
+  let soltar : drop (p + 1) (s ++ [ 48 + c ]) ≡ drop (p + 1) s ++ [ 48 + c ] =
+    drop-append_of_le (p + 1) s [ 48 + c ] inv.3 in
+  let dig : Digitos (s ++ [ 48 + c ]) (p + 1) (length (s ++ [ 48 + c ])) =
+    subst (λ n. Digitos (s ++ [ 48 + c ]) (p + 1) n) (sym largo)
+      (digitos-snoc s (p + 1) (48 + c) (grind inv.6) cifra) in
+  ( omega (known.m.is, inv.0)
+  , inv.1
+  , λ h.
+      let e : m - 1 ≡ (m - 2) + 1 = omega (h, known.m.is) in
+      grind (known.pot2.is, pot, ap (λ k. 10 ^ k) e, pot10-div (m - 2), known.m.is)
+  , grind (hs, largo, inv.3)
+  , grind (hs, tomar, inv.4)
+  , grind (hs, largo, inv.5, known.m.is, inv.0, known.frac-test.is)
+  , subst (λ l. Digitos l (p + 1) (length l)) (sym hs) dig
+  , grind (hs, soltar, valor-snoc 0 (48 + c) (drop (p + 1) s), inv.7, known.c.is, pot, known.m.is, paso,
+      ap (λ k. r / 10 ^ k) em) )
+
+-- El texto final: sin decimales es la parte entera; con decimales, parte entera, punto y
+-- exactamente `decimales` cifras que valen r.
+pub decimal-returns {𝓁} : decimal-returns-goal {𝓁}
+decimal-returns known =
+  let s0 = known.entera.s in
+  let c0 = known.prove in
+  let c2 = known.prove-2 in
+  let p = known.len-p.result in
+  let q = known.if-decimales-le19.q in
+  let d = known.args.decimales in
+  elim known.if-decimales-gt0.branch [
+    inl way ↦
+      let ci = way.ceros.invariant in
+      let fi = way.frac.invariant in
+      let sF = known.if-decimales-gt0.s in
+      let m0 : way.frac.m ≡ 0 = omega way.frac-test.is in
+      let enc : encode 46 ≡ [ 46 ] = encode_ascii omega in
+      let s1 : way.borrow-push-then-decimales-gt0.new ≡ s0 ++ [ 46 ] =
+        way.push-then-decimales-gt0.ensures.value ∙ ap (λ l. s0 ++ l) enc in
+      let cabeza : take (p + 1) sF ≡ s0 ++ [ 46 ] = ap (λ l. take (p + 1) l) way.s-is ∙ fi.4 ∙ ci.2 ∙ s1 in
+      let largo : length sF ≡ p + 1 + d = grind (way.s-is, fi.5, ci.3, ci.0, m0, fi.0) in
+      let antes : (k : ℕ) → k < p → get_elem? sF k ≡ get_elem? s0 k =
+        λ k h. sym (at_take sF (p + 1) k (omega h)) ∙ ap (λ l. get_elem? l k) cabeza
+          ∙ at_front s0 [ 46 ] k (omega (h, c2.2)) in
+      let punto : get_elem? sF p ≡ Some 46 =
+        sym (at_take sF (p + 1) p omega) ∙ ap (λ l. get_elem? l p) cabeza ∙ grind (at_end s0 46, c2.2) in
+      let ent : take p sF ≡ s0 =
+        grind (take-take p (p + 1) sF, cabeza, take-append_of_le p s0 [ 46 ] (omega c2.2), take-length s0, c2.2) in
+      let resto : length (drop (p + 1) sF) ≡ d = grind (length-drop (p + 1) sF, largo) in
+      let frac : ValorCifras 0 (drop (p + 1) sF) ≡ known.if-decimales-le19.r = grind (way.s-is, fi.7, m0) in
+      let num : ValorCifras (ValorCifras 0 (take p sF)) (drop (p + 1) sF) ≡ known.args.valor =
+        grind (valor-split q (drop (p + 1) sF), ent, c2.1, resto, frac, c0.0) in
+      ( p
+      , ( digitos-igual sF s0 0 p (omega largo) (λ k _ h. antes k h) c2.0
+        , inr (punto, omega (largo, way.if-decimales-gt0.is), subst (λ l. Digitos l (p + 1) (length l)) (sym way.s-is) fi.6) )
+      , grind (num, way.s-is)
+      , λ _. grind (largo, way.s-is)
+      , λ h. absurd (omega (h, way.if-decimales-gt0.is))
+      , λ h. grind (c2.4 h, antes 0 (omega h), way.s-is) )
+  | inr way ↦
+      let r0 : known.if-decimales-le19.r ≡ 0 = grind (c0.1, way.if-decimales-gt0.is) in
+      let vacio : drop (p + 1) s0 ≡ [] = drop_of_length-le s0 (omega c2.2) in
+      let ent : take p s0 ≡ s0 = grind (take-length s0, c2.2) in
+      ( p
+      , (subst (λ l. Digitos l 0 p) (sym way.s-is) c2.0, inl (grind (c2.2, way.s-is), c2.3))
+      , grind (vacio, ent, c2.1, c0.0, r0, way.if-decimales-gt0.is, way.s-is)
+      , λ h. absurd (omega (h, way.if-decimales-gt0.is))
+      , λ _. grind (c2.2, way.s-is)
+      , λ h. grind (c2.4 h, way.s-is) )
   ]

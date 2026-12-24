@@ -36,3 +36,6 @@ jobs:
 
       - name: modelo_escalar.py (Escalado = escalar nuevo = escalar viejo, topes 2^64/100/256/1000)
         run: python3 pruebas/modelo_escalar.py 5
+
+      - name: modelo_decimal.py (contrato de decimal = decimal nuevo = decimal viejo)
+        run: python3 pruebas/modelo_decimal.py

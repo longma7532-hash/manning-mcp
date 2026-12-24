@@ -1,0 +1,57 @@
+-- Lemas de `decimal`: cifras de un cociente y texto que crece de a un byte.
+
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use List, Option, Some, [], drop, length, take, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌
+from native.List use get_elem?, length-append, take-append_of_le, drop-append_of_le
+from native.Nat use div-add-mod', div-div-eq-div-mul, div-eq_of_lt, mul-div_cancel, pow-le-pow_right, pow-suc
+from std.List use ◌++◌
+from std.Logic use inl, inr, ◌⊎◌
+from std.Path use ap, refl, subst, sym, ◌∙◌
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, at_end, at_front
+from Rattle.json_rt.specs use Digitos, EsCifra, EsCifraOpt, ValorCifras
+from Rattle.json_rt.crate.proofs.Escalar use digito-en, digitos-paso, valor-cota, valor-snoc
+
+-- La cifra k de x (contando desde las unidades) cierra el cociente por 10^(k + 1).
+pub cociente-paso : (x k : ℕ) → x / 10 ^ (k + 1) * 10 + (x / 10 ^ k) % 10 ≡ x / 10 ^ k
+cociente-paso x k =
+  let partir : x / 10 ^ (k + 1) ≡ x / 10 ^ k / 10 =
+    grind (pow-suc 10 k, div-div-eq-div-mul x (10 ^ k) 10) in
+  grind (partir, div-add-mod' (x / 10 ^ k) 10)
+
+pub pot10-div : (k : ℕ) → 10 ^ (k + 1) / 10 ≡ 10 ^ k
+pot10-div k = grind (pow-suc 10 k, mul-div_cancel (10 ^ k) {n = 10} omega)
+
+-- Un u64 queda por debajo de 10^k desde k = 20.
+pub u64-bajo-pot10 : (k : ℕ) → 20 ≤ k → 18446744073709551616 ≤ 10 ^ k
+u64-bajo-pot10 k h =
+  let crece : 10 ^ 20 ≤ 10 ^ k = pow-le-pow_right {n = 10} omega h in
+  let veinte : 10 ^ 20 ≡ 100000000000000000000 = refl in
+  omega (crece, veinte)
+
+-- Dígitos de una lista que coincide con otra en [a, b).
+pub digitos-igual : (xs ys : List ℕ) (a b : ℕ) → b ≤ length xs
+    → ((k : ℕ) → a ≤ k → k < b → get_elem? xs k ≡ get_elem? ys k) → Digitos ys a b → Digitos xs a b
+digitos-igual xs ys a b largo igual dig =
+  (dig.0, largo, λ k desde hasta. (omega (largo, hasta), subst EsCifraOpt (sym (igual k desde hasta)) (dig.2 k desde hasta).1))
+
+-- Un dígito más al final de la lista.
+pub digitos-snoc : (xs : List ℕ) (a x : ℕ) → Digitos xs a (length xs) → EsCifra x
+    → Digitos (xs ++ [ x ]) a (length xs + 1)
+digitos-snoc xs a x dig cifra =
+  let largo : length (xs ++ [ x ]) ≡ length xs + 1 = grind (length-append xs [ x ]) in
+  let viejos : Digitos (xs ++ [ x ]) a (length xs) =
+    digitos-igual (xs ++ [ x ]) xs a (length xs) (omega largo) (λ k _ hasta. at_front xs [ x ] k hasta) dig in
+  digitos-paso (xs ++ [ x ]) a (length xs) x viejos (at_end xs x) cifra
+
+-- Si la primera cifra fuera '0', el valor no llegaría a 10^(largo - 1).
+pub sin-cero-izq : (xs : List ℕ) → Digitos xs 0 (length xs) → 1 < length xs
+    → 10 ^ (length xs - 1) ≤ ValorCifras 0 xs → get_elem? xs 0 ≢ Some 48
+sin-cero-izq [] dig h grande = λ _. absurd (omega h)
+sin-cero-izq (x ∷ t) dig h grande = λ e.
+  let x48 : x ≡ 48 = grind e in
+  let cifras : (k y : ℕ) → get_elem? t k ≡ Some y → y ≤ 57 =
+    λ k y en.
+      let en_xs : get_elem? (x ∷ t) (k + 1) ≡ Some y = grind en in
+      (digito-en (x ∷ t) 0 (length (x ∷ t)) (k + 1) y dig omega (at_bound (x ∷ t) (k + 1) en_xs) en_xs).1 in
+  let cota = valor-cota 0 t cifras in
+  grind (cota, x48, grande)

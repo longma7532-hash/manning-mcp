@@ -161,3 +161,71 @@ pub fn escalar(b: &[u8], decimales: u32) -> Option<u64>
     }
     Some(total as u64)
 }
+
+/// 1250 con 3 decimales -> "1.250": parte entera sin ceros a la izquierda, punto y
+/// exactamente `decimales` cifras. Con `decimales > 19` la parte entera es 0.
+pub fn decimal(valor: u64, decimales: u32) -> String
+    ensures {
+        (p : ℕ) × specs.EsDecimal result p × (specs.Numerador result p ≡ valor)
+        × (0 < decimales → length result ≡ p + 1 + decimales)
+        × (decimales ≡ 0 → p ≡ length result)
+        × specs.SinCerosIzquierda result p
+    }
+{
+    let v = valor as u128;
+    let mut q: u128 = 0;
+    let mut r: u128 = v;
+    if decimales <= 19 {
+        let mut escala: u128 = 1;
+        let mut k: u32 = 0;
+        'escala: while k < decimales {
+            escala = escala * 10;
+            k = k + 1;
+        }
+        q = v / escala;
+        r = v % escala;
+    }
+    // valor = q · 10^decimales + r, con r < 10^decimales.
+    prove! { (q * 10 ^ decimales + r ≡ valor) × (r < 10 ^ decimales) };
+    let mut s = String::new();
+    // Cuántas cifras tiene q: 10^(j-1) ≤ q < 10^j, o q = 0 y j = 1.
+    let mut j: u32 = 1;
+    let mut pot: u128 = 1;
+    'largo: while pot * 10 <= q {
+        pot = pot * 10;
+        j = j + 1;
+    }
+    'entera: while j > 0 {
+        let c = (q / pot) % 10;
+        s.push((48 + (c as u8)) as char);
+        pot = pot / 10;
+        j = j - 1;
+    }
+    let p = s.len();
+    // La parte entera: p cifras que valen q, sin ceros a la izquierda.
+    prove! {
+        specs.Digitos s 0 p × (specs.ValorCifras 0 s ≡ q) × (p ≡ length s) × (0 < p)
+        × specs.SinCerosIzquierda s p
+    };
+    if decimales > 0 {
+        s.push('.');
+        let mut m: u32 = decimales;
+        'ceros: while m > 20 {
+            s.push('0');
+            m = m - 1;
+        }
+        let mut pot2: u128 = 1;
+        let mut k: u32 = 1;
+        'potencia2: while k < m {
+            pot2 = pot2 * 10;
+            k = k + 1;
+        }
+        'frac: while m > 0 {
+            let c = (r / pot2) % 10;
+            s.push((48 + (c as u8)) as char);
+            pot2 = pot2 / 10;
+            m = m - 1;
+        }
+    }
+    s
+}
