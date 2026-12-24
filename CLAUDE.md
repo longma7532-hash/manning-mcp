@@ -9,10 +9,16 @@ contradice a `AGENTS.md`, manda `AGENTS.md`.
 
 ## Qué es
 
-Servidor MCP (stdio, JSON-RPC 2.0) con dos herramientas de canales rectangulares por Manning:
-`caudal_canal_rectangular` y `tirante_normal_rectangular`. El cálculo vive en un núcleo **verificado
+Servidor MCP (stdio, JSON-RPC 2.0) con seis herramientas por Manning, un caudal y un tirante normal por sección:
+
+- Rectangular: `caudal_canal_rectangular` y `tirante_normal_rectangular` (caudal al L/s).
+- Trapezoidal: `caudal_canal_trapezoidal` y `tirante_normal_trapezoidal` (al mL/s, con Froude y régimen).
+- Tubo circular: `caudal_conducto_circular` y `tirante_normal_circular` (al mL/s, con Froude, régimen y
+  llenado y/D; el tirante se busca hasta el 93 % del diámetro).
+
+El cálculo vive en un núcleo **verificado
 formalmente con Rattle** (`#![total]`, contratos `requires`/`ensures` probados en AnTT). Todo es
-aritmética entera de punto fijo: mm, ppm, diezmilésimas de n, L/s. No entra ningún `f64`.
+aritmética entera de punto fijo: mm, ppm, diezmilésimas de n, L/s o mL/s. No entra ningún `f64`.
 
 Es un proyecto para aprender y para la tesis (comparar contra HCanales/Mcanales), no para firmar
 expedientes. Dueño del repo: `longma7532-hash`; colaborador: Marko.

@@ -35,4 +35,18 @@
 {"jsonrpc":"2.0","id":29,"method":"tools/call","params":{"name":"caudal_canal_trapezoidal","arguments":{"base_m":1.0,"talud_z":1.5,"tirante_m":0,"pendiente":0.001,"n_manning":0.025}}}
 {"jsonrpc":"2.0","id":30,"method":"tools/call","params":{"name":"tirante_normal_trapezoidal","arguments":{"base_m":2.0,"talud_z":1.0,"pendiente":0.0005,"n_manning":0.015,"caudal_m3s":4.5}}}
 {"jsonrpc":"2.0","id":31,"method":"tools/call","params":{"name":"tirante_normal_trapezoidal","arguments":{"base_m":1.0,"talud_z":1.5,"pendiente":0.001,"n_manning":0.025,"caudal_m3s":1000000}}}
+{"jsonrpc":"2.0","id":32,"method":"tools/call","params":{"name":"caudal_conducto_circular","arguments":{"diametro_m":0.2,"tirante_m":0.1,"pendiente":0.01,"n_manning":0.013}}}
+{"jsonrpc":"2.0","id":33,"method":"tools/call","params":{"name":"caudal_conducto_circular","arguments":{"diametro_m":0.6,"tirante_m":0.45,"pendiente":0.005,"n_manning":0.013}}}
+{"jsonrpc":"2.0","id":34,"method":"tools/call","params":{"name":"caudal_conducto_circular","arguments":{"diametro_m":0.3,"tirante_m":0.3,"pendiente":0.01,"n_manning":0.01}}}
+{"jsonrpc":"2.0","id":35,"method":"tools/call","params":{"name":"caudal_conducto_circular","arguments":{"diametro_m":0.3,"tirante_m":0.0,"pendiente":0.01,"n_manning":0.01}}}
+{"jsonrpc":"2.0","id":36,"method":"tools/call","params":{"name":"caudal_conducto_circular","arguments":{"diametro_m":0.3,"tirante_m":0.301,"pendiente":0.01,"n_manning":0.01}}}
+{"jsonrpc":"2.0","id":37,"method":"tools/call","params":{"name":"caudal_conducto_circular","arguments":{"diametro_m":0.099,"tirante_m":0.05,"pendiente":0.01,"n_manning":0.01}}}
+{"jsonrpc":"2.0","id":38,"method":"tools/call","params":{"name":"caudal_conducto_circular","arguments":{"tirante_m":0.1,"pendiente":0.01,"n_manning":0.01}}}
+{"jsonrpc":"2.0","id":39,"method":"tools/call","params":{"name":"tirante_normal_circular","arguments":{"diametro_m":0.3,"pendiente":0.01,"n_manning":0.01,"caudal_m3s":0.05}}}
+{"jsonrpc":"2.0","id":40,"method":"tools/call","params":{"name":"tirante_normal_circular","arguments":{"diametro_m":0.4,"pendiente":0.002,"n_manning":0.013,"caudal_m3s":0.10014}}}
+{"jsonrpc":"2.0","id":41,"method":"tools/call","params":{"name":"tirante_normal_circular","arguments":{"diametro_m":0.4,"pendiente":0.002,"n_manning":0.013,"caudal_m3s":0.100141}}}
+{"jsonrpc":"2.0","id":42,"method":"tools/call","params":{"name":"caudal_canal_trapezoidal","arguments":{"base_m":1.0,"talud_z":1.0,"tirante_m":0.5,"pendiente":0.003773,"n_manning":0.015}}}
+{"jsonrpc":"2.0","id":43,"method":"tools/call","params":{"name":"caudal_conducto_circular","arguments":{"diametro_m":0.5,"tirante_m":0.2,"pendiente":0.004689,"n_manning":0.013}}}
+{"jsonrpc":"2.0","id":44,"method":"tools/call","params":{"name":"caudal_canal_trapezoidal","arguments":{"base_m":1.0,"talud_z":1.0,"tirante_m":0.5,"pendiente":0.004095,"n_manning":0.015}}}
+{"jsonrpc":"2.0","id":45,"method":"tools/call","params":{"name":"caudal_conducto_circular","arguments":{"diametro_m":0.5,"tirante_m":0.2,"pendiente":0.005089,"n_manning":0.013}}}
 {"esto no es json
