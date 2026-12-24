@@ -2,8 +2,8 @@
 """Compuerta G3-local del HARNESS: el servidor MCP en Rust estándar, sin Rattle.
 
 Traduce el código a Rust estándar en un directorio temporal:
-  - `hidraulica/src/lib.rt`: quita `#![targets]`, `#![total]`, cláusulas `requires`/`ensures`
-    y `prove! { ... };` (el cuerpo de las funciones queda idéntico).
+  - `hidraulica/src/lib.rt` y `json_rt/src/lib.rt`: quita `#![targets]`, `#![total]`, cláusulas
+    `requires`/`ensures` y `prove! { ... };` (el cuerpo de las funciones queda idéntico).
   - `servidor/src/main.rt`: quita `#![dialect(Rust)]`, `#[unconfined]` y `#[partial]`.
   - `servidor/src/mcp.rs` y `json.rs`: se copian tal cual.
 Compila con `rustc` (con `overflow-checks` activados, para que un desborde que Rattle habría
@@ -29,27 +29,44 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
+CRATES = ("hidraulica", "json_rt")  # crates de Rattle puro que enlaza el servidor
+
 ATRIBUTOS_RATTLE = re.compile(r"^\s*#!?\[(targets|total|dialect|unconfined|partial)\b.*\]\s*$")
-CLAUSULA = re.compile(r"^\s*(requires|ensures)\b")
-PROVE = re.compile(r"^\s*prove!\s*\{.*\}\s*;\s*$")
+CONTRATO = re.compile(r"^[ \t]*(prove!|requires\b|ensures\b)[^{\n]*\{", re.MULTILINE)
+RESTO = re.compile(r"\bprove!|\b(requires|ensures)\b")
 
 
-def balanceada(linea: str) -> bool:
-    return linea.count("{") == linea.count("}")
+def quitar_contratos(texto: str, origen: str) -> str:
+    """Quita `requires`/`ensures` y `prove! { ... };`, de una o varias líneas, contando llaves.
+
+    Conserva los saltos de línea para que los errores de rustc apunten a la línea del `.rt`.
+    """
+    salida: list[str] = []
+    pos = 0
+    while m := CONTRATO.search(texto, pos):
+        n = texto.count("\n", 0, m.start(1)) + 1
+        fin, abiertas = m.end(), 1
+        while abiertas:
+            if fin == len(texto):
+                raise SystemExit(f"{origen}:{n}: contrato de Rattle con llaves sin cerrar")
+            abiertas += {"{": 1, "}": -1}.get(texto[fin], 0)
+            fin += 1
+        fin_linea = texto.find("\n", fin)
+        fin_linea = len(texto) if fin_linea == -1 else fin_linea
+        cola = texto[fin:fin_linea].strip()
+        if cola != (";" if m.group(1) == "prove!" else ""):
+            raise SystemExit(f"{origen}:{n}: construcción de Rattle no reconocida: sigue {cola!r}")
+        salida += [texto[pos:m.start()], "\n" * texto.count("\n", m.start(), fin_linea)]
+        pos = fin_linea
+    return "".join(salida) + texto[pos:]
 
 
 def a_rust(texto: str, origen: str) -> str:
     salida: list[str] = []
-    for n, linea in enumerate(texto.splitlines(), start=1):
-        if ATRIBUTOS_RATTLE.match(linea) or PROVE.match(linea):
-            continue
-        if CLAUSULA.match(linea):
-            if not balanceada(linea):
-                raise SystemExit(
-                    f"{origen}:{n}: cláusula de contrato en varias líneas; amplía servidor_local.py"
-                )
-            continue
-        if "prove!" in linea or re.search(r"\b(requires|ensures)\b", linea.split("//", 1)[0]):
+    for n, linea in enumerate(quitar_contratos(texto, origen).splitlines(), start=1):
+        if ATRIBUTOS_RATTLE.match(linea):
+            linea = ""
+        if RESTO.search(linea.split("//", 1)[0]):
             raise SystemExit(f"{origen}:{n}: construcción de Rattle no reconocida: {linea.strip()}")
         salida.append(linea)
     return "\n".join(salida) + "\n"
@@ -70,9 +87,9 @@ def main() -> int:
     mostrar = "--mostrar" in sys.argv[1:]
     with tempfile.TemporaryDirectory(prefix="manning-local-") as tmp:
         t = Path(tmp)
-        (t / "hidraulica.rs").write_text(
-            a_rust((ROOT / "hidraulica/src/lib.rt").read_text(encoding="utf-8"), "hidraulica/src/lib.rt")
-        )
+        for crate in CRATES:
+            ruta = f"{crate}/src/lib.rt"
+            (t / f"{crate}.rs").write_text(a_rust((ROOT / ruta).read_text(encoding="utf-8"), ruta))
         (t / "main.rs").write_text(
             a_rust((ROOT / "servidor/src/main.rt").read_text(encoding="utf-8"), "servidor/src/main.rt")
         )
@@ -80,10 +97,13 @@ def main() -> int:
             shutil.copy(ROOT / "servidor/src" / nombre, t / nombre)
 
         comunes = ["--edition", "2021", "-O", "-C", "overflow-checks=on"]
-        correr(["rustc", *comunes, "--crate-type", "lib", "--crate-name", "hidraulica",
-                "hidraulica.rs", "-o", "libhidraulica.rlib"], cwd=t)
-        correr(["rustc", *comunes, "--crate-name", "servidor", "main.rs",
-                "--extern", "hidraulica=libhidraulica.rlib", "-o", "servidor"], cwd=t)
+        externos: list[str] = []
+        for crate in CRATES:
+            correr(["rustc", *comunes, "--crate-type", "lib", "--crate-name", crate,
+                    f"{crate}.rs", "-o", f"lib{crate}.rlib"], cwd=t)
+            externos += ["--extern", f"{crate}=lib{crate}.rlib"]
+        correr(["rustc", *comunes, "--crate-name", "servidor", "main.rs", *externos,
+                "-o", "servidor"], cwd=t)
 
         entrada = (ROOT / "pruebas/sesion.jsonl").read_text(encoding="utf-8")
         r = subprocess.run([str(t / "servidor")], input=entrada, capture_output=True, text=True,

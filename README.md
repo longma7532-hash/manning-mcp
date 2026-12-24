@@ -21,11 +21,12 @@ manning-mcp/
 │   └── proofs/
 │       ├── Invariants.antt   invariantes y medidas de las 3 bisecciones
 │       └── Lib.antt          táctica por defecto y lemas pendientes
+├── json_rt/                  NÚMEROS DEL JSON (Rattle puro, #![total]): validar, leer y escribir
 ├── servidor/                 CAPA MCP (dialecto Rust: probada segura, sin spec)
 │   └── src/
 │       ├── main.rt           bucle stdin → stdout (`#![dialect(Rust)]`)
 │       ├── mcp.rs            initialize, tools/list, tools/call, ping
-│       └── json.rs           JSON mínimo, números → enteros de punto fijo
+│       └── json.rs           JSON mínimo; los números los trata json_rt
 └── pruebas/
     ├── sesion.jsonl          mensajes de un cliente MCP (el último, JSON roto a propósito)
     ├── respuestas_esperadas.jsonl
@@ -99,7 +100,7 @@ Rattle trae una Agent Skill (`skills/rattle/SKILL.md`) pensada para que Claude c
 
 ## Hoja de ruta
 
-- **Etapa 2**: pasar `json.rs` a Rattle puro con contrato (`analizar` devuelve el árbol que describe la gramática). Es la idea 12 de la lluvia de ideas.
+- **Etapa 2** (en curso): los números ya los valida, lee y escribe `json_rt`, con contratos probados y conectado al servidor. Falta pasar el resto de `json.rs` a Rattle puro (`analizar` devuelve el árbol que describe la gramática): que textos, listas y objetos se lean bien todavía no está demostrado. Es la idea 12 de la lluvia de ideas.
 - **Etapa 3**: sección trapezoidal y circular, número de Froude (como `F²·10⁶`, para no sacar raíces innecesarias).
 - **Etapa 4**: reportar en mL/s para bajar el error de truncado en caudales chicos.
 - Conectar con la tesis de HCanales: comparar sus resultados contra este núcleo probado.

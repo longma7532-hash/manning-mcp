@@ -1,5 +1,6 @@
 //! Protocolo MCP: initialize, tools/list, tools/call y ping.
-//! Todo el cálculo lo hace el crate verificado `hidraulica`.
+//! El cálculo lo hace el crate verificado `hidraulica`, y los números los lee y los
+//! escribe el crate verificado `json_rt`.
 
 use crate::json::{self, Json};
 
@@ -116,7 +117,7 @@ fn llamar_herramienta(params: Option<&Json>) -> Result<String, &'static str> {
 /// Lee un argumento numérico y lo pasa a entero con `decimales` cifras.
 fn argumento(args: Option<&Json>, clave: &str, decimales: u32) -> Option<u64> {
     let texto = args?.campo(clave)?.numero()?;
-    json::escalar(texto, decimales)
+    json_rt::escalar(texto.trim().as_bytes(), decimales)
 }
 
 fn caudal(args: Option<&Json>) -> String {
@@ -131,17 +132,17 @@ fn caudal(args: Option<&Json>) -> String {
     match hidraulica::calcular_caudal(base, tirante, pendiente, n) {
         Some(q_ls) => {
             let mut t = String::from("Caudal Q = ");
-            t.push_str(&json::decimal(q_ls, 3));
+            t.push_str(&json_rt::decimal(q_ls, 3));
             t.push_str(" m3/s (");
             t.push_str(&q_ls.to_string());
             t.push_str(" L/s, truncado). Datos usados: b = ");
-            t.push_str(&json::decimal(base, 3));
+            t.push_str(&json_rt::decimal(base, 3));
             t.push_str(" m, y = ");
-            t.push_str(&json::decimal(tirante, 3));
+            t.push_str(&json_rt::decimal(tirante, 3));
             t.push_str(" m, S = ");
-            t.push_str(&json::decimal(pendiente, 6));
+            t.push_str(&json_rt::decimal(pendiente, 6));
             t.push_str(", n = ");
-            t.push_str(&json::decimal(n, 4));
+            t.push_str(&json_rt::decimal(n, 4));
             t.push('.');
             resultado(false, &t)
         }
@@ -161,9 +162,9 @@ fn tirante(args: Option<&Json>) -> String {
     match hidraulica::calcular_tirante(base, pendiente, n, q) {
         Some(y_mm) => {
             let mut t = String::from("Tirante normal yn = ");
-            t.push_str(&json::decimal(y_mm, 3));
+            t.push_str(&json_rt::decimal(y_mm, 3));
             t.push_str(" m (el menor tirante, al milimetro, cuyo caudal llega a ");
-            t.push_str(&json::decimal(q, 3));
+            t.push_str(&json_rt::decimal(q, 3));
             t.push_str(" m3/s).");
             resultado(false, &t)
         }

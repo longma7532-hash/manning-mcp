@@ -1,5 +1,6 @@
-//! JSON mínimo: lo justo para JSON-RPC. Los números se guardan como texto y se
-//! convierten a enteros de punto fijo, así no entra ningún float al programa.
+//! JSON mínimo: lo justo para JSON-RPC. Los números se guardan como texto; el crate
+//! probado `json_rt` los valida y los convierte a enteros de punto fijo, así no entra
+//! ningún float al programa.
 
 pub enum Json {
     Nulo,
@@ -119,129 +120,6 @@ fn hex(d: u32) -> char {
     digitos[(d % 16) as usize] as char
 }
 
-fn es_cifra(b: u8) -> bool {
-    b >= b'0' && b <= b'9'
-}
-
-fn es_cifra_en(b: &[u8], i: usize) -> bool {
-    i < b.len() && es_cifra(b[i])
-}
-
-/// "1.25" con 3 decimales -> 1250. Redondea a la mitad hacia arriba.
-/// Rechaza negativos, exponentes y textos que no sean números.
-pub fn escalar(numero: &str, decimales: u32) -> Option<u64> {
-    let bytes = numero.trim().as_bytes();
-    if bytes.is_empty() {
-        return None;
-    }
-    let mut entero: u64 = 0;
-    let mut fraccion: u64 = 0;
-    let mut cifras_fraccion: u32 = 0;
-    let mut siguiente: u64 = 0; // primera cifra que se descarta, para redondear
-    let mut en_fraccion = false;
-    let mut vio_cifra = false;
-    for &b in bytes.iter() {
-        if b == b'.' {
-            if en_fraccion {
-                return None;
-            }
-            en_fraccion = true;
-        } else if es_cifra(b) {
-            vio_cifra = true;
-            let d = (b - b'0') as u64;
-            if !en_fraccion {
-                entero = entero.checked_mul(10)?.checked_add(d)?;
-            } else if cifras_fraccion < decimales {
-                fraccion = fraccion * 10 + d;
-                cifras_fraccion += 1;
-            } else if cifras_fraccion == decimales {
-                siguiente = d;
-                cifras_fraccion += 1;
-            }
-        } else {
-            return None;
-        }
-    }
-    if !vio_cifra {
-        return None;
-    }
-    let mut usadas = cifras_fraccion.min(decimales);
-    while usadas < decimales {
-        fraccion *= 10;
-        usadas += 1;
-    }
-    let mut escala: u64 = 1;
-    for _ in 0..decimales {
-        escala = escala.checked_mul(10)?;
-    }
-    let mut total = entero.checked_mul(escala)?.checked_add(fraccion)?;
-    if siguiente >= 5 {
-        total = total.checked_add(1)?;
-    }
-    Some(total)
-}
-
-/// 482 con 3 decimales -> "0.482".
-pub fn decimal(valor: u64, decimales: u32) -> String {
-    let mut escala: u64 = 1;
-    for _ in 0..decimales {
-        escala *= 10;
-    }
-    let mut s = (valor / escala).to_string();
-    if decimales > 0 {
-        s.push('.');
-        let resto = (valor % escala).to_string();
-        let mut ceros = decimales as usize - resto.len();
-        while ceros > 0 {
-            s.push('0');
-            ceros -= 1;
-        }
-        s.push_str(&resto);
-    }
-    s
-}
-
-/// Gramática de números de JSON: -?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?
-/// Así un `id` mal escrito no se devuelve tal cual en la respuesta.
-fn numero_valido(b: &[u8]) -> bool {
-    let mut i = 0;
-    if i < b.len() && b[i] == b'-' {
-        i += 1;
-    }
-    if !es_cifra_en(b, i) {
-        return false;
-    }
-    if b[i] == b'0' {
-        i += 1;
-    } else {
-        while es_cifra_en(b, i) {
-            i += 1;
-        }
-    }
-    if i < b.len() && b[i] == b'.' {
-        i += 1;
-        if !es_cifra_en(b, i) {
-            return false;
-        }
-        while es_cifra_en(b, i) {
-            i += 1;
-        }
-    }
-    if i < b.len() && (b[i] == b'e' || b[i] == b'E') {
-        i += 1;
-        if i < b.len() && (b[i] == b'+' || b[i] == b'-') {
-            i += 1;
-        }
-        if !es_cifra_en(b, i) {
-            return false;
-        }
-        while es_cifra_en(b, i) {
-            i += 1;
-        }
-    }
-    i == b.len()
-}
-
 struct Lector<'a> {
     bytes: &'a [u8],
     pos: usize,
@@ -295,13 +173,13 @@ impl<'a> Lector<'a> {
     fn numero(&mut self) -> Option<Json> {
         let inicio = self.pos;
         while let Some(b) = self.mirar() {
-            if es_cifra(b) || b == b'-' || b == b'+' || b == b'.' || b == b'e' || b == b'E' {
+            if json_rt::es_cifra(b) || b == b'-' || b == b'+' || b == b'.' || b == b'e' || b == b'E' {
                 self.pos += 1;
             } else {
                 break;
             }
         }
-        if self.pos == inicio || !numero_valido(&self.bytes[inicio..self.pos]) {
+        if self.pos == inicio || !json_rt::numero_valido(&self.bytes[inicio..self.pos]) {
             return None;
         }
         let texto = core::str::from_utf8(&self.bytes[inicio..self.pos]).ok()?;

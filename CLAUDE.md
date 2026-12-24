@@ -24,9 +24,9 @@ expedientes. Dueño del repo: `longma7532-hash`; colaborador: Marko.
 | `hidraulica/src/lib.rt` | Núcleo: raíces enteras, `caudal_rectangular`, `tirante_normal`, `calcular_*` | Rattle puro, contratos probados (Etapa 1 CERRADA) |
 | `hidraulica/specs/Lib.antt` | Definiciones matemáticas públicas (`EsCaudal`, `EsTiranteNormal`, ...) | **No cambiar** sin decisión humana (`AGENTS.md` §4) |
 | `hidraulica/proofs/` | Invariantes de bisección y lemas | Cerrado |
-| `json_rt/` | Capa A del JSON verificado (`numero_valido`, `es_cifra*`) | Rattle puro, `//json_rt:json_rt` verde en CI |
+| `json_rt/` | Números del JSON: `numero_valido`, `escalar`, `decimal`, `es_cifra*`; lo enlaza el servidor | Rattle puro, contratos probados |
 | `servidor/src/main.rt` | Bucle stdin→stdout, `#![dialect(Rust)]`, `#[unconfined] #[partial]` | Sin UB (Rattle), sin spec |
-| `servidor/src/mcp.rs`, `json.rs` | Protocolo MCP y JSON mínimo | Sin UB; correctitud por pruebas de sesión |
+| `servidor/src/mcp.rs`, `json.rs` | Protocolo MCP y JSON mínimo (los números, en `json_rt`) | Sin UB; correctitud por pruebas de sesión |
 | `pruebas/sesion.jsonl` → `respuestas_esperadas.jsonl` | Sesión MCP de referencia (la última línea es JSON roto a propósito) | Diff exacto en G3 |
 | `pruebas/modelo_referencia.py` | Mismo cálculo en Python + error contra Manning flotante | Línea base matemática |
 | `harness/` | Memoria del proyecto: BACKLOG, LESSONS, METRICS, ITERACIONES, ADR, scripts | — |
@@ -42,7 +42,7 @@ python3 harness/scripts/servidor_local.py    # G3-local: servidor en Rust están
 python3 pruebas/modelo_numero_json.py        # EsNumeroJson (spec) = numero_valido = RFC 8259, hasta 6 bytes
 ```
 
-`servidor_local.py` traduce `hidraulica/src/lib.rt` y `servidor/` a Rust estándar (quita contratos,
+`servidor_local.py` traduce `hidraulica/src/lib.rt`, `json_rt/src/lib.rt` y `servidor/` a Rust estándar (quita contratos,
 `prove!` y atributos de Rattle), compila con `rustc` y compara la sesión de prueba. **No prueba
 nada formal**: sirve para iterar en `servidor/` y en los casos de `pruebas/` en segundos. La
 verdad final sigue siendo G2/G3 en CI.
@@ -79,7 +79,7 @@ La fuente de verdad del estado es `PROGRESO.md`; las tareas, `harness/BACKLOG.md
 1. Lee `PROGRESO.md`, `harness/LESSONS.md` y `harness/BACKLOG.md` antes de editar.
 2. Un objetivo por iteración, en rama `feat/`, `fix/`, `proof/` o `harness/`, con PR contra `main`.
    No reescribas la historia de `main`.
-3. Compuertas: G0 siempre; G3-local si tocas `servidor/` o `pruebas/`; G1/G2 en CI si tocas `.rt`
+3. Compuertas: G0 siempre; G3-local si tocas `servidor/`, `json_rt/` o `pruebas/`; G1/G2 en CI si tocas `.rt`
    o `.antt`; G3 en CI antes de dar por cerrado un cambio del servidor.
 4. Registra el resultado real (run ID, tiempo, acciones) en `PROGRESO.md` y `harness/METRICS.md`;
    cualquier fallo nuevo es una lección `L-XXX` en `harness/LESSONS.md`.

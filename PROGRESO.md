@@ -1,14 +1,14 @@
 # PROGRESO — manning-mcp (HARNESS v3.1)
 
-## Estado actual (2026-12-23, noche)
+## Estado actual (2026-12-24)
 
-- **`main`:** `2ef959a`. Fusionado hoy: PR #2, #3, #6 (trae #4 y #5), #7 (caché completa, `L-014`), #8 (`-32602`, 20 respuestas en `pruebas/`), #9 (B1: `EsNumeroJson`) y #10 (descargas de CI con reintento y Rattle con SHA completo, `L-015`). El rojo inicial del #9 fue un corte de red, no la prueba.
-- **Rama `proof/json-rt-esnumerojson-ida` (B2, PR #11):** `numero_valido` asegura `result ≡ true → specs.EsNumeroJson b.now`: todo lo que acepta es un número JSON según la RFC 8259. La dirección contraria va en B3.
-- **Rama `proof/json-rt-esnumerojson-equiv` (B3, PR #12; incluye B2):** `(result ≡ true) ↔ specs.EsNumeroJson b.now`: `numero_valido` acepta todos los números JSON de la RFC 8259 y solo esos.
-- **Módulos:** `hidraulica` CERRADO; `servidor` verificado (G3), aún con su propia copia de `numero_valido` hasta B5.
-- **Hecho en B4a:** `json_rt::escalar` probado: si da `Some r`, el texto es un decimal y r es su valor redondeado (`Escalado`); si da `None` con `decimales ≤ 19`, el resultado exacto no cabe en u64.
-- **Hecho en B4b:** `json_rt::decimal` probado: el texto es un decimal cuyo valor de punto fijo es `valor`, con exactamente `decimales` cifras tras el punto (sin punto si son 0) y sin ceros a la izquierda salvo un "0" solo.
-- **Siguiente:** B5 (conectar `json_rt` al servidor) en `harness/BACKLOG.md`, rama `feat/servidor-json-rt` con base `main`.
+- **`main`:** `fc7dba5`. Fusionados los PR #2 a #14: B1–B4 de la Fase B cerrados.
+- **Rama `feat/servidor-json-rt` (B5):** el servidor usa `json_rt` para validar, leer y escribir números, y `servidor/src/json.rs` ya no tiene copias de ese código.
+  - Las 20 respuestas anteriores no cambian. Hay 9 casos nuevos (29 en total): textos `"2."`, `".5"` y con espacios, redondeo justo en la mitad y debajo, acarreo, exponente, negativo, dos puntos y el límite de `u64`. Sus respuestas se calcularon aparte y el servidor anterior ya las daba.
+  - Código viejo contra `json_rt`: 9 034 773 comparaciones, 0 diferencias. 9 errores puestos a propósito, los 9 detectados por `servidor_local.py`.
+- **Módulos:** `hidraulica` CERRADO; `json_rt` (números) CERRADO: `numero_valido` acepta exactamente los números de la RFC 8259, `escalar` redondea a la mitad hacia arriba o rechaza, `decimal` escribe el valor exacto.
+- **Qué no está demostrado:** que `json.rs` lea bien textos, listas y objetos; ahí Rattle solo prueba que no hay comportamiento indefinido.
+- **Siguiente:** decisión de Marko: el resto de `json.rs` (Etapa 2) o la Etapa 3 (trapezoidal, circular y Froude).
 
 
 ## Sesión 2026-12-23 (tarde) — Claude: G0 real, CLAUDE.md y G3-local (historial; todo fusionado)
