@@ -5,6 +5,10 @@ W1: caudal trapezoidal en mL/s, igual que `caudal_trapecio` en Rattle.
   - compara con Manning en punto flotante;
   - con talud z = 0 compara con `caudal_entero` (rectangular, L/s) de modelo_referencia;
   - mide el máximo de cada intermedio, para las cotas de u64 y u128.
+W2 y W3: tirante y Froude del trapecio.
+W5: caudal del tubo circular por franjas de 1 mm, igual que `caudal_circulo`.
+  Rattle demuestra que el código cumple la suma de franjas; aquí se MIDE cuánto se
+  parece al círculo real (Manning flotante con el ángulo central).
 
 Unidades: base y tirante en mm, talud z en milésimas (H:V), pendiente en ppm,
 n en diezmilésimas, caudal en mL/s. Áreas en 10⁻³ mm², perímetro en 10⁻⁶ mm.
@@ -101,6 +105,57 @@ def tirante_trapecio(b, z, s, n, t):
         else:
             alto = medio
     return alto
+
+
+# --- Círculo (hidraulica/src/lib.rt: seccion_circulo, caudal_circulo) ---
+
+def secciones_circulo(d):
+    """Lista de (a, p, t) para y = 0..d, sumando franjas de 1 mm como `seccion_circulo`.
+    Revisa en cada franja las cotas de los `prove!` y del invariante."""
+    a = p = t = 0
+    filas = [(0, 0, 0)]
+    for k in range(d):
+        xw = (2 * k + 1) * (2 * d - (2 * k + 1)) * 1_000_000
+        xt = 4 * (k + 1) * (d - (k + 1)) * 1_000_000
+        w = raiz_cuadrada(xw)
+        t1 = raiz_cuadrada(xt)
+        dt = t1 - t if t1 >= t else t - t1
+        l = raiz_cuadrada(4_000_000 + dt * dt)
+        if not (1000 <= w <= 1000 * d and t1 <= 1000 * d and 2000 <= l <= 2000 + dt):
+            raise AssertionError(f"cota de franja rota: d={d} k={k}")
+        a, p, t = a + w, p + l, t1
+        y = k + 1
+        if not (1000 * y <= a <= 1000 * d * y and 2000 * y <= p <= 2000 * y + 1000 * d * y and t <= 1000 * d):
+            raise AssertionError(f"invariante roto: d={d} y={y}")
+        for nombre, v in (("circ arg raiz", max(xw, xt, 4_000_000 + dt * dt)), ("circ a", a), ("circ p", p)):
+            anotar(nombre, v)
+        filas.append((a, p, t))
+    return filas
+
+
+def caudal_circulo_de(a, p, y, s, n):
+    radio2 = 0 if y == 0 else (a * a * 1_000_000) // (p * p)
+    c = raiz_cubica(radio2)
+    r = raiz_cuadrada(s * 1_000_000)
+    producto = a * c * r
+    q = producto // (1_000_000_000 * n)
+    for nombre, v in (("circ radio2_e6", radio2), ("circ a*c*r", producto), ("circ q", q)):
+        anotar(nombre, v)
+    return q
+
+
+def caudal_circulo(d, y, s, n):
+    a, p, _ = secciones_circulo(d)[y]
+    return caudal_circulo_de(a, p, y, s, n)
+
+
+def caudal_circulo_flotante(d, y, s, n):
+    """Manning clásico con el ángulo central θ, en mL/s (d, y en mm; s en ppm; n en diezmilésimas)."""
+    dm, ym, sm, nm = d / 1000, y / 1000, s / 1e6, n / 1e4
+    th = 2 * math.acos(1 - 2 * ym / dm)
+    a = dm * dm / 8 * (th - math.sin(th))
+    p = dm * th / 2
+    return 1e6 * a * (a / p) ** (2 / 3) * math.sqrt(sm) / nm
 
 
 def main():
@@ -202,6 +257,42 @@ def main():
     if peor_f > 0.02:
         fallos += 1
         print(f"FALLA: error de Froude {peor_f:.4%} > 2 %")
+    # 6. Círculo: cotas, extremos y error frente al círculo real (Q >= 1 L/s).
+    tablas = {d: secciones_circulo(d) for d in (100, 150, 200, 300, 450, 600, 1000, 2000, 5000, 10000)}
+    for d in (100, 10000):
+        for y in (0, 1, d // 2, d):
+            for s_ in (1, 200000):
+                for n_ in (50, 500):
+                    a, p, _ = tablas[d][y]
+                    caudal_circulo_de(a, p, y, s_, n_)
+    if (maximos["circ arg raiz"] >= U64 or maximos["circ radio2_e6"] > 25 * 10**12
+            or maximos["circ a*c*r"] >= U128 or maximos["circ q"] >= U64):
+        fallos += 1
+        print("FALLA: un intermedio del círculo no cabe")
+    if any(caudal_circulo_de(*tablas[d][0][:2], 0, 1000, 130) != 0 for d in tablas):
+        fallos += 1
+        print("FALLA: con tirante 0 el caudal no es 0")
+    peor_c = {}
+    casos_c = 0
+    for d, filas in tablas.items():
+        for _ in range(400):
+            y = random.randint(max(1, d * 5 // 100), d)
+            s_ = random.randint(10, 200000)
+            n_ = random.randint(80, 500)
+            exacto = caudal_circulo_flotante(d, y, s_, n_)
+            if exacto < 1000:
+                continue
+            casos_c += 1
+            a, p, _ = filas[y]
+            err = abs(caudal_circulo_de(a, p, y, s_, n_) - exacto) / exacto
+            peor_c[d] = max(peor_c.get(d, 0.0), err)
+    peor_todo = max(peor_c.values())
+    if peor_todo > 0.005:
+        fallos += 1
+        print(f"FALLA: error del círculo {peor_todo:.4%} > 0.5 %")
+    print(f"Círculo: error máximo frente al círculo real {peor_todo:.4%} en {casos_c} casos "
+          f"(y >= 5 % de D, Q >= 1 L/s); por diámetro: "
+          + ", ".join(f"D={d}: {e:.3%}" for d, e in sorted(peor_c.items())))
     print(f"Froude: error máximo frente a flotante {peor_f:.4%} en {casos_fr} casos (Froude >= 0.1)")
     print(f"Tirante: {casos_t} casos cumplen EsTiranteTrapecio ({sin_sol} sin solución)")
     print(f"Trapecio: {casos_z0} casos con z=0 iguales al rectangular; "

@@ -13,6 +13,12 @@ from Rattle.hidraulica.specs use
     EnRango, EnRangoCanal, EsCaudal, EsRaizCuadrada, EsRaizCubica, EsTiranteNormal,
     area, perimetro, radio2_e6
 from Rattle.hidraulica.crate.needs use
+    seccion_circulo-prove-goal,
+    seccion_circulo-prove-2-goal,
+    seccion_circulo-prove-3-goal,
+    caudal_circulo-prove-goal,
+    caudal_circulo-overflow_mul-q-2-goal,
+    caudal_circulo-cast-result-goal,
     calcular_froude_trapecio-overflow_mul-radio2_e6-2-goal,
     calcular_froude_trapecio-prove-goal,
     froude-overflow_mul-den-2-goal,
@@ -448,3 +454,149 @@ calcular_froude_trapecio-prove known =
   let rb = radio2-trapecio-cota known.args.base_mm known.args.talud_mil known.args.tirante_mm
     known.raiz_cuadrada-w.result canal.0 known.if-tirante_mm-gt10000.is known.raiz_cuadrada-w.ensures.value in
   grind (rb, known.area.is, known.perimetro.is, known.a.is, known.p.is, known.radio2_e6.is)
+
+-- ---------------------------------------------------------------------------
+-- Etapa 3, W5: sección circular por franjas de 1 mm.
+-- ---------------------------------------------------------------------------
+
+-- Si x ≤ m², la raíz entera de x no pasa de m.
+pub raiz-techo : (x r m : ℕ) → x ≤ m * m → EsRaizCuadrada x r → r ≤ m
+raiz-techo x r m hx hr =
+  let casos : (m < r) ⊎ (r ≤ m) = omega in
+  elim casos
+    [ inl gt ↦
+        let sq : (m + 1) * (m + 1) ≤ r * r = sq-mono (m + 1) r omega in
+        absurd (grind (sq, hr.0, hx))
+    | inr le ↦ le ]
+
+-- Si m² ≤ x, la raíz entera de x es al menos m.
+pub raiz-piso : (x r m : ℕ) → m * m ≤ x → EsRaizCuadrada x r → m ≤ r
+raiz-piso x r m hx hr =
+  let casos : (r < m) ⊎ (m ≤ r) = omega in
+  elim casos
+    [ inl lt ↦
+        let sq : (r + 1) * (r + 1) ≤ m * m = sq-mono (r + 1) m omega in
+        absurd (omega (sq, hr.1, hx))
+    | inr ge ↦ ge ]
+
+-- Dos números que suman 2d dan un producto de a lo más d²: u·(2d − u) ≤ d·d.
+pub producto-cota : (u d : ℕ) → u ≤ 2 * d → u * (2 * d - u) ≤ d * d
+producto-cota u d hu =
+  let casos : (u ≤ d) ⊎ (d < u) = omega in
+  elim casos
+    [ inl le ↦
+        let e = d - u in
+        let h1 : 2 * d - u ≡ u + 2 * e = omega in
+        let h2 : d ≡ u + e = omega in
+        let g : u * (u + 2 * e) ≤ (u + e) * (u + e) = grind in
+        grind (h1, h2, g)
+    | inr gt ↦
+        let v = 2 * d - u in
+        let e = d - v in
+        let h1 : u ≡ v + 2 * e = omega in
+        let h2 : d ≡ v + e = omega in
+        let g : (v + 2 * e) * v ≤ (v + e) * (v + e) = grind in
+        grind (h1, h2, g) ]
+
+-- Ancho de la franja k, a media altura: 1 mm ≤ w ≤ D (en 10⁻³ mm).
+pub seccion_circulo-prove {𝓁} : seccion_circulo-prove-goal {𝓁}
+seccion_circulo-prove known =
+  let k = known.franjas.k in
+  let d = known.args.d_mm in
+  let u = 2 * k + 1 in
+  let hu : u ≤ 2 * d = omega (known.franjas-test.is, known.requires.2) in
+  let v1 : 1 ≤ 2 * d - u = omega (known.franjas-test.is, known.requires.2) in
+  let u1 : 1 ≤ u = omega in
+  let uno : 1 * 1 ≤ u * (2 * d - u) = mul-le-mul u1 v1 in
+  let pc : u * (2 * d - u) ≤ d * d = producto-cota u d hu in
+  let hw = known.raiz_cuadrada-w.ensures.value in
+  let bajo : 1000 ≤ known.raiz_cuadrada-w.result =
+    raiz-piso (u * (2 * d - u) * 1000000) known.raiz_cuadrada-w.result 1000 (grind (uno)) hw in
+  let alto : known.raiz_cuadrada-w.result ≤ 1000 * d =
+    raiz-techo (u * (2 * d - u) * 1000000) known.raiz_cuadrada-w.result (1000 * d) (grind (pc)) hw in
+  (bajo, alto)
+
+-- Espejo en la altura k+1: t1 ≤ D (en 10⁻³ mm).
+pub seccion_circulo-prove-2 {𝓁} : seccion_circulo-prove-2-goal {𝓁}
+seccion_circulo-prove-2 known =
+  let k = known.franjas.k in
+  let d = known.args.d_mm in
+  let u = 2 * (k + 1) in
+  let hu : u ≤ 2 * d = omega (known.franjas-test.is, known.requires.2) in
+  let resta : 2 * d - u ≡ 2 * (d - (k + 1)) = omega in
+  let pc : u * (2 * d - u) ≤ d * d = producto-cota u d hu in
+  let x-le : 4 * (k + 1) * (d - (k + 1)) * 1000000 ≤ (1000 * d) * (1000 * d) = grind (resta, pc) in
+  raiz-techo (4 * (k + 1) * (d - (k + 1)) * 1000000) known.raiz_cuadrada-t1.result (1000 * d) x-le
+    known.raiz_cuadrada-t1.ensures.value
+
+-- Los dos lados de la franja: 2 mm ≤ l ≤ 2 mm + dt (en 10⁻³ mm).
+pub seccion_circulo-prove-3 {𝓁} : seccion_circulo-prove-3-goal {𝓁}
+seccion_circulo-prove-3 known =
+  let dt = known.if-t1-t.dt in
+  let hl = known.raiz_cuadrada-l.ensures.value in
+  let bajo : 2000 ≤ known.raiz_cuadrada-l.result =
+    raiz-piso (4000000 + dt * dt) known.raiz_cuadrada-l.result 2000 (grind) hl in
+  let alto : known.raiz_cuadrada-l.result ≤ 2000 + dt =
+    raiz-techo (4000000 + dt * dt) known.raiz_cuadrada-l.result (2000 + dt) (grind) hl in
+  (bajo, alto)
+
+-- R ≤ D/2: a ≤ 1000·D·y y p ≥ 2000·y, así que R²·10⁶ ≤ D²·10⁶/4 ≤ 2.5·10¹³.
+pub caudal_circulo-prove {𝓁} : caudal_circulo-prove-goal {𝓁}
+caudal_circulo-prove known =
+  elim known.if-tirante_mm-eq0.branch
+    [ inl way ↦ omega (way.radio2_e6-is)
+    | inr way ↦
+        let sec = known.seccion_circulo-sec.ensures.value in
+        let r = known.requires in
+        let d = known.args.diametro_mm in
+        let y = known.args.tirante_mm in
+        let A = known.a.result in
+        let P = known.p.result in
+        let ha : A ≤ 1000 * d * y = grind (sec.2, known.a.is) in
+        let hp : 2000 * y ≤ P = grind (sec.3, known.p.is) in
+        let dy : d * (2000 * y) ≤ d * P = mul-le-mul_left d hp in
+        let dos : 2 * A ≤ d * P = grind (ha, dy) in
+        let cuad : (2 * A) * (2 * A) ≤ (d * P) * (d * P) = sq-mono (2 * A) (d * P) dos in
+        let dd : d * d ≤ 100000000 = sq-mono d 10000 r.0.1 in
+        let ddp : (d * d) * (P * P) ≤ 100000000 * (P * P) = mul-le-mul_right (P * P) dd in
+        let num : (A * A) * 1000000 ≤ (P * P) * 25000000000000 = grind (cuad, ddp) in
+        grind (way.radio2_e6-is, way.radio2_e6.is, div-le_of_le-mul (P * P) num) ]
+
+pub caudal_circulo-overflow_mul-q-2 {𝓁} : caudal_circulo-overflow_mul-q-2-goal {𝓁}
+caudal_circulo-overflow_mul-q-2 known =
+  let r = known.requires in
+  let sec = known.seccion_circulo-sec.ensures.value in
+  let dy : known.args.diametro_mm * known.args.tirante_mm ≤ 10000 * 10000 =
+    let hy : known.args.tirante_mm ≤ 10000 = omega (r.1, r.0.1) in
+    mul-le-mul r.0.1 hy in
+  let ha : known.a.result ≤ 100000000000 = grind (sec.2, known.a.is, dy) in
+  let hc : known.raiz_cubica-c.result ≤ 46416 =
+    cbrt-bound known.if-tirante_mm-eq0.radio2_e6 known.raiz_cubica-c.result (omega known.prove) known.raiz_cubica-c.ensures.value in
+  let hs : known.raiz_cuadrada-s.result ≤ 447214 =
+    sqrt-bound known.args.pendiente_ppm known.raiz_cuadrada-s.result r.0.3 known.raiz_cuadrada-s.ensures.value in
+  let ac : known.a.result * known.raiz_cubica-c.result ≤ 100000000000 * 46416 = mul-le-mul ha hc in
+  let acs : known.a.result * known.raiz_cubica-c.result * known.raiz_cuadrada-s.result ≤ 100000000000 * 46416 * 447214 =
+    mul-le-mul ac hs in
+  grind (acs)
+
+pub caudal_circulo-cast-result {𝓁} : caudal_circulo-cast-result-goal {𝓁}
+caudal_circulo-cast-result known =
+  let r = known.requires in
+  let sec = known.seccion_circulo-sec.ensures.value in
+  let dy : known.args.diametro_mm * known.args.tirante_mm ≤ 10000 * 10000 =
+    let hy : known.args.tirante_mm ≤ 10000 = omega (r.1, r.0.1) in
+    mul-le-mul r.0.1 hy in
+  let ha : known.a.result ≤ 100000000000 = grind (sec.2, known.a.is, dy) in
+  let hc : known.raiz_cubica-c.result ≤ 46416 =
+    cbrt-bound known.if-tirante_mm-eq0.radio2_e6 known.raiz_cubica-c.result (omega known.prove) known.raiz_cubica-c.ensures.value in
+  let hs : known.raiz_cuadrada-s.result ≤ 447214 =
+    sqrt-bound known.args.pendiente_ppm known.raiz_cuadrada-s.result r.0.3 known.raiz_cuadrada-s.ensures.value in
+  let ac : known.a.result * known.raiz_cubica-c.result ≤ 100000000000 * 46416 = mul-le-mul ha hc in
+  let acs : known.a.result * known.raiz_cubica-c.result * known.raiz_cuadrada-s.result ≤ 100000000000 * 46416 * 447214 =
+    mul-le-mul ac hs in
+  let den : 50000000000 ≤ 1000000000 * known.args.n_diezmil = omega r.0.4 in
+  let X = known.a.result * known.raiz_cubica-c.result * known.raiz_cuadrada-s.result in
+  let D = 1000000000 * known.args.n_diezmil in
+  let qd : X / D * D ≤ X = div-mul-le_self X D in
+  let q50 : (X / D) * 50000000000 ≤ (X / D) * D = mul-le-mul_left (X / D) den in
+  grind (known.q.is, qd, q50, acs)
