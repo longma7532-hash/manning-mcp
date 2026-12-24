@@ -1,11 +1,13 @@
 # manning-mcp
 
-Servidor MCP con un núcleo hidráulico **verificado en Rattle**. Le da a Claude dos herramientas para canales rectangulares por Manning:
+Servidor MCP con un núcleo hidráulico **verificado en Rattle**. Le da a Claude herramientas para canales rectangulares y trapezoidales por Manning:
 
 | Herramienta | Entra | Sale |
 |---|---|---|
 | `caudal_canal_rectangular` | base (m), tirante (m), pendiente (m/m), n | Q en m³/s y L/s |
 | `tirante_normal_rectangular` | base (m), pendiente (m/m), n, Q (m³/s) | tirante normal en m, al milímetro |
+| `caudal_canal_trapezoidal` | base (m), talud z (H:V), tirante (m), pendiente (m/m), n | Q en m³/s al mL/s, Froude y régimen |
+| `tirante_normal_trapezoidal` | base (m), talud z, pendiente (m/m), n, Q (m³/s) | tirante normal en m, al milímetro, con su Froude |
 
 > Rattle es una vista previa de investigación de Anthropic, solo para Linux x86-64, sin auditoría de seguridad. Este proyecto sirve para aprender y para la tesis, no para firmar un expediente técnico.
 
