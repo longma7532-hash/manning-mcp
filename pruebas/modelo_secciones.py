@@ -57,6 +57,38 @@ def caudal_trapecio_flotante(b, z, y, s, n):
     return 1e6 * a * (a / p) ** (2 / 3) * math.sqrt(sm) / nm
 
 
+def froude(area, ancho, radio2, s, n):
+    """Froude en milésimas, igual que `froude` en Rattle: f = ⌊√(c²·r²·T / (9810·n²·A))⌋."""
+    c = raiz_cubica(radio2)
+    r = raiz_cuadrada(s * 1_000_000)
+    num = c * c * r * r * ancho
+    den = 9810 * n * n * area
+    f2 = num // den
+    anotar("froude num", num)
+    anotar("froude f2", f2)
+    return raiz_cuadrada(f2)
+
+
+def froude_trapecio(b, z, y, s, n):
+    area = 1000 * b * y + z * y * y
+    ancho = 1000 * b + 2 * z * y
+    w = raiz_cuadrada((1_000_000 + z * z) * 1_000_000)
+    perimetro = b * 1_000_000 + 2 * y * w
+    radio2 = (area * area * 1_000_000_000_000) // (perimetro * perimetro)
+    if ancho > 2 * area:
+        raise AssertionError("ancho > 2·area")
+    return froude(area, ancho, radio2, s, n)
+
+
+def froude_trapecio_flotante(b, z, y, s, n):
+    bm, ym, zz, sm, nm = b / 1000, y / 1000, z / 1000, s / 1e6, n / 1e4
+    a = bm * ym + zz * ym * ym
+    p = bm + 2 * ym * math.sqrt(1 + zz * zz)
+    t = bm + 2 * zz * ym
+    v = (a / p) ** (2 / 3) * math.sqrt(sm) / nm
+    return v / math.sqrt(9.81 * a / t)
+
+
 def tirante_trapecio(b, z, s, n, t):
     """Menor tirante (mm) cuyo caudal (mL/s) llega a t, por bisección; None si ni 10 m alcanza."""
     if caudal_trapecio(b, z, 10_000, s, n) < t:
@@ -144,6 +176,33 @@ def main():
             if fallos <= 5:
                 print(f"FALLA tirante: b={b} z={z} s={s} n={n} t={t} -> {y}")
 
+    # 5. Froude: cotas en los extremos y error frente a flotante (Froude >= 0.1).
+    for b in (1, 20000):
+        for z in (0, 10000):
+            for y in (1, 10000):
+                for s in (1, 200000):
+                    for n in (50, 500):
+                        froude_trapecio(b, z, y, s, n)
+    if maximos["froude num"] >= U128 or maximos["froude f2"] >= U64:
+        fallos += 1
+        print("FALLA: un intermedio de Froude no cabe")
+    peor_f = 0.0
+    casos_fr = 0
+    for _ in range(60000):
+        b = random.randint(100, 20000)
+        z = random.randint(0, 10000)
+        y = random.randint(50, 10000)
+        s = random.randint(10, 200000)
+        n = random.randint(80, 500)
+        exacto = froude_trapecio_flotante(b, z, y, s, n) * 1000
+        if exacto < 100:
+            continue
+        casos_fr += 1
+        peor_f = max(peor_f, abs(froude_trapecio(b, z, y, s, n) - exacto) / exacto)
+    if peor_f > 0.02:
+        fallos += 1
+        print(f"FALLA: error de Froude {peor_f:.4%} > 2 %")
+    print(f"Froude: error máximo frente a flotante {peor_f:.4%} en {casos_fr} casos (Froude >= 0.1)")
     print(f"Tirante: {casos_t} casos cumplen EsTiranteTrapecio ({sin_sol} sin solución)")
     print(f"Trapecio: {casos_z0} casos con z=0 iguales al rectangular; "
           f"error máximo frente a flotante {peor:.4%} en {casos_f} casos (Q >= 1 L/s)")

@@ -214,6 +214,53 @@ pub fn calcular_tirante_trapecio(base_mm: u64, talud_mil: u64, pendiente_ppm: u6
     tirante_trapecio(base_mm, talud_mil, pendiente_ppm, n_diezmil, caudal_mls)
 }
 
+/// Número de Froude en milésimas de una sección de área `area` y espejo `ancho` (los
+/// dos en la misma escala) con R²·10⁶ = `radio2_e6`: F² = V²·T/(g·A), con
+/// V = c·r/(10³·n) mm/s y g = 9810 mm/s². No pasa por el caudal truncado.
+pub fn froude(area: u64, ancho: u64, radio2_e6: u64, pendiente_ppm: u64, n_diezmil: u64) -> u64
+    requires {
+        (1 ≤ area) × (area ≤ 1200000000000) × (ancho ≤ 2 * area) × (radio2_e6 ≤ 100000000000000)
+        × (pendiente_ppm ≤ 200000) × (50 ≤ n_diezmil) × (n_diezmil ≤ 500)
+    }
+    ensures { specs.EsFroude area ancho radio2_e6 pendiente_ppm n_diezmil result }
+{
+    let c = raiz_cubica(radio2_e6) as u128;
+    let s = raiz_cuadrada(pendiente_ppm * 1_000_000) as u128;
+    // c²·s²·T ≤ 46 416² · 447 214² · 2·A: el cociente queda por debajo de 4·10¹³.
+    let num = c * c * s * s * (ancho as u128);
+    let den = 9810 * (n_diezmil as u128) * (n_diezmil as u128) * (area as u128);
+    let f2 = num / den;
+    prove! { f2 < 18446744073709551616 };
+    raiz_cuadrada(f2 as u64)
+}
+
+/// Froude del trapecio en milésimas. `None` si algún dato está fuera de rango o si
+/// el tirante es 0 (sin agua no hay Froude).
+pub fn calcular_froude_trapecio(base_mm: u64, talud_mil: u64, tirante_mm: u64, pendiente_ppm: u64, n_diezmil: u64) -> Option<u64>
+    ensures valor {
+        (f : ℕ) → result ≡ Some f
+        → specs.EsFroudeTrapecio base_mm talud_mil tirante_mm pendiente_ppm n_diezmil f
+    }
+    ensures fuera {
+        result ≡ None
+        → ¬ (specs.EnRangoTrapecio base_mm talud_mil pendiente_ppm n_diezmil × (1 ≤ tirante_mm) × (tirante_mm ≤ 10000))
+    }
+{
+    if !canal_en_rango(base_mm, pendiente_ppm, n_diezmil) || talud_mil > TALUD_MAX_MIL
+        || tirante_mm < 1 || tirante_mm > TIRANTE_MAX_MM {
+        return None;
+    }
+    let area = 1000 * base_mm * tirante_mm + talud_mil * tirante_mm * tirante_mm;
+    let ancho = 1000 * base_mm + 2 * talud_mil * tirante_mm;
+    let w = raiz_cuadrada((1_000_000 + talud_mil * talud_mil) * 1_000_000);
+    let perimetro = base_mm * 1_000_000 + 2 * tirante_mm * w;
+    let a = area as u128;
+    let p = perimetro as u128;
+    let radio2_e6 = (a * a * 1_000_000_000_000) / (p * p);
+    prove! { radio2_e6 ≤ 100000000000000 };
+    Some(froude(area, ancho, radio2_e6 as u64, pendiente_ppm, n_diezmil))
+}
+
 fn canal_en_rango(base_mm: u64, pendiente_ppm: u64, n_diezmil: u64) -> bool
     ensures { result ≡ true ↔ specs.EnRangoCanal base_mm pendiente_ppm n_diezmil }
 {

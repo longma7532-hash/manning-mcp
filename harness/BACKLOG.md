@@ -40,8 +40,8 @@
 Plan aprobado por Marko (2026-12-24), un PR por paso con base `main`; lo nuevo da el caudal en mL/s.
 
 - [x] W1. `caudal_trapecio` y `calcular_caudal_trapecio` (`EsCaudalTrapecio`, cláusulas `valor` y `fuera`); teorema de control `trapecio-z0-rectangular` (con z = 0, mL/s ÷ 1000 = caudal rectangular). Modelo `pruebas/modelo_secciones.py` en harness-guard. Rama `proof/hidraulica-caudal-trapecio` (PR #16).
-- [x] W2. `tirante_trapecio` y `calcular_tirante_trapecio` (`EsTiranteTrapecio`, cláusulas `valor` y `sin_solucion`), misma bisección que `tirante_normal`. Rama `proof/hidraulica-tirante-trapecio`.
-- [ ] W3. Froude trapezoidal.
+- [x] W2. `tirante_trapecio` y `calcular_tirante_trapecio` (`EsTiranteTrapecio`, cláusulas `valor` y `sin_solucion`), misma bisección que `tirante_normal`. Rama `proof/hidraulica-tirante-trapecio` (PR #17).
+- [x] W3. `froude` (común a toda sección: `EsFroude`) y `calcular_froude_trapecio` (`EsFroudeTrapecio`, cláusulas `valor` y `fuera`, con 1 ≤ tirante). Rama `proof/hidraulica-froude-trapecio`.
 - [ ] W4. Servidor trapezoidal.
 - [ ] W5. Caudal circular.
 - [ ] W6. Tirante y Froude circular.

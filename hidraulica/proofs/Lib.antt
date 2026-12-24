@@ -2,7 +2,7 @@ from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 
 from Prim.Native.Nat use suc, zero
-from native.Nat use div-div-eq-div-mul, mul-div-mul_left, div-le_of_le-mul, div-mul-le_self, mul-le-mul, mul-le-mul_left, mul-le-mul_right
+from native.Nat use le_of_mul-le-mul_right, div-div-eq-div-mul, mul-div-mul_left, div-le_of_le-mul, div-mul-le_self, mul-le-mul, mul-le-mul_left, mul-le-mul_right
 from RattleGenerated.Prelude use
     Bool, List, None, Option, Some, false, inl, inr, refl, true, ℕ, ⊤,
     ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌↔◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
@@ -13,6 +13,13 @@ from Rattle.hidraulica.specs use
     EnRango, EnRangoCanal, EsCaudal, EsRaizCuadrada, EsRaizCubica, EsTiranteNormal,
     area, perimetro, radio2_e6
 from Rattle.hidraulica.crate.needs use
+    calcular_froude_trapecio-overflow_mul-radio2_e6-2-goal,
+    calcular_froude_trapecio-prove-goal,
+    froude-overflow_mul-den-2-goal,
+    froude-overflow_mul-den-3-goal,
+    froude-overflow_mul-num-3-goal,
+    froude-overflow_mul-num-4-goal,
+    froude-prove-goal,
     tirante_trapecio-loop-bajo-init-goal,
     tirante_trapecio-loop-bajo-preserved-goal,
     tirante_trapecio-returns-then-caudal_trapecio-caudal_mls-goal,
@@ -362,3 +369,82 @@ tirante_trapecio-loop-bajo-preserved known =
             omega (eq, way.if-caudal_trapecio-caudal_mls-2.is))
         , omega (way.bajo-is, way.alto-is, known.loop-bajo-test.is, known.medio.is)
         , omega (way.alto-is, known.loop-bajo-test.is, known.medio.is, inv.3) ) ]
+
+-- ---------------------------------------------------------------------------
+-- Etapa 3, W3: Froude trapezoidal.
+-- ---------------------------------------------------------------------------
+
+-- c²·r² ≤ 46 416² · 447 214² con c y r en sus rangos.
+pub cr2-cota : (c r : ℕ) → c ≤ 46416 → r ≤ 447214 → c * c * r * r ≤ 46416 * 46416 * 447214 * 447214
+cr2-cota c r hc hr =
+  let cc : c * c ≤ 46416 * 46416 = mul-le-mul hc hc in
+  let ccr : c * c * r ≤ 46416 * 46416 * 447214 = mul-le-mul cc hr in
+  mul-le-mul ccr hr
+
+pub froude-overflow_mul-num-3 {𝓁} : froude-overflow_mul-num-3-goal {𝓁}
+froude-overflow_mul-num-3 known =
+  let r = known.requires in
+  let hc : known.raiz_cubica.result ≤ 46416 = cbrt-bound known.args.radio2_e6 known.raiz_cubica.result r.3 known.raiz_cubica.ensures.value in
+  let hs : known.raiz_cuadrada.result ≤ 447214 = sqrt-bound known.args.pendiente_ppm known.raiz_cuadrada.result r.4 known.raiz_cuadrada.ensures.value in
+  grind (cr2-cota known.raiz_cubica.result known.raiz_cuadrada.result hc hs, known.c.is, known.s.is)
+
+pub froude-overflow_mul-num-4 {𝓁} : froude-overflow_mul-num-4-goal {𝓁}
+froude-overflow_mul-num-4 known =
+  let r = known.requires in
+  let hc : known.raiz_cubica.result ≤ 46416 = cbrt-bound known.args.radio2_e6 known.raiz_cubica.result r.3 known.raiz_cubica.ensures.value in
+  let hs : known.raiz_cuadrada.result ≤ 447214 = sqrt-bound known.args.pendiente_ppm known.raiz_cuadrada.result r.4 known.raiz_cuadrada.ensures.value in
+  let cs : known.c.result * known.c.result * known.s.result * known.s.result ≤ 46416 * 46416 * 447214 * 447214 =
+    grind (cr2-cota known.raiz_cubica.result known.raiz_cuadrada.result hc hs, known.c.is, known.s.is) in
+  let t : known.args.ancho ≤ 2400000000000 = omega (r.1, r.2) in
+  grind (mul-le-mul cs t)
+
+pub froude-overflow_mul-den-2 {𝓁} : froude-overflow_mul-den-2-goal {𝓁}
+froude-overflow_mul-den-2 known =
+  let nn : known.args.n_diezmil * known.args.n_diezmil ≤ 500 * 500 = mul-le-mul known.requires.6 known.requires.6 in
+  grind (nn)
+
+pub froude-overflow_mul-den-3 {𝓁} : froude-overflow_mul-den-3-goal {𝓁}
+froude-overflow_mul-den-3 known =
+  let nn : known.args.n_diezmil * known.args.n_diezmil ≤ 500 * 500 = mul-le-mul known.requires.6 known.requires.6 in
+  let nna : known.args.n_diezmil * known.args.n_diezmil * known.args.area ≤ 500 * 500 * 1200000000000 =
+    mul-le-mul nn known.requires.1 in
+  grind (nna)
+
+-- El cociente cabe en u64: T ≤ 2·A cancela el área, y queda 2·c²·r² / (9810·n²).
+pub froude-prove {𝓁} : froude-prove-goal {𝓁}
+froude-prove known =
+  let r = known.requires in
+  let hc : known.raiz_cubica.result ≤ 46416 = cbrt-bound known.args.radio2_e6 known.raiz_cubica.result r.3 known.raiz_cubica.ensures.value in
+  let hs : known.raiz_cuadrada.result ≤ 447214 = sqrt-bound known.args.pendiente_ppm known.raiz_cuadrada.result r.4 known.raiz_cuadrada.ensures.value in
+  let K = 46416 * 46416 * 447214 * 447214 in
+  let CS = known.c.result * known.c.result * known.s.result * known.s.result in
+  let cs : CS ≤ K = grind (cr2-cota known.raiz_cubica.result known.raiz_cuadrada.result hc hs, known.c.is, known.s.is) in
+  let A = known.args.area in
+  let num-le : known.num.result ≤ K * (2 * A) = grind (known.num.is, mul-le-mul cs r.2) in
+  let N = known.num.result in
+  let D = known.den.result in
+  let q = N / D in
+  let nn : 2500 ≤ known.args.n_diezmil * known.args.n_diezmil = grind (mul-le-mul r.5 r.5) in
+  let nn2 : 24525000 ≤ 9810 * known.args.n_diezmil * known.args.n_diezmil = grind (nn) in
+  let den-ge : 24525000 * A ≤ D = grind (known.den.is, mul-le-mul_right A nn2) in
+  let qd : q * D ≤ N = div-mul-le_self N D in
+  let q-den : q * (24525000 * A) ≤ q * D = mul-le-mul_left q den-ge in
+  let junta : (q * 24525000) * A ≤ (2 * K) * A = grind (qd, q-den, num-le) in
+  let q-le : q * 24525000 ≤ 2 * K = le_of_mul-le-mul_right junta r.0 in
+  grind (known.f2.is, q-le)
+
+pub calcular_froude_trapecio-overflow_mul-radio2_e6-2 {𝓁} : calcular_froude_trapecio-overflow_mul-radio2_e6-2-goal {𝓁}
+calcular_froude_trapecio-overflow_mul-radio2_e6-2 known =
+  let canal = known.canal_en_rango.ensures.value.0 known.if-not-canal_en_rango.is in
+  let ha : known.a.result ≤ 1200000000000 =
+    grind (area-trapecio-cota known.args.base_mm known.args.talud_mil known.args.tirante_mm canal.1
+      known.if-talud_mil-gt10000.is known.if-tirante_mm-gt10000.is, known.area.is, known.a.is) in
+  let aa : known.a.result * known.a.result ≤ 1200000000000 * 1200000000000 = sq-mono known.a.result 1200000000000 ha in
+  grind (aa)
+
+pub calcular_froude_trapecio-prove {𝓁} : calcular_froude_trapecio-prove-goal {𝓁}
+calcular_froude_trapecio-prove known =
+  let canal = known.canal_en_rango.ensures.value.0 known.if-not-canal_en_rango.is in
+  let rb = radio2-trapecio-cota known.args.base_mm known.args.talud_mil known.args.tirante_mm
+    known.raiz_cuadrada-w.result canal.0 known.if-tirante_mm-gt10000.is known.raiz_cuadrada-w.ensures.value in
+  grind (rb, known.area.is, known.perimetro.is, known.a.is, known.p.is, known.radio2_e6.is)

@@ -99,3 +99,22 @@ EsTiranteTrapecio b z s n t (Some y) =
     × ((q : ℕ) → EsCaudalTrapecio b z y s n q → t ≤ q)
     × ((q : ℕ) → EsCaudalTrapecio b z (y - 1) s n q → q < t)
 EsTiranteTrapecio b z s n t None = (q : ℕ) → EsCaudalTrapecio b z 10000 s n q → q < t
+
+-- f es el número de Froude en milésimas de una sección de área a y espejo de agua t
+-- (los dos en la misma escala), con R²·10⁶ = r2: F² = V²·T/(g·A), con
+-- V = c·r/(10³·n) mm/s y g = 9810 mm/s². Así f = ⌊√(c²·r²·t / (9810·n²·a))⌋ y el
+-- Froude no pasa por el caudal truncado.
+abbrev pub EsFroude : (a t r2 s n f : ℕ) → Type 0
+EsFroude a t r2 s n f =
+    (c : ℕ) × (r : ℕ) × EsRaizCubica r2 c × EsRaizCuadrada (s * 1000000) r
+    × EsRaizCuadrada ((c * c * r * r * t) / (9810 * n * n * a)) f
+
+-- Espejo de agua del trapecio en 10⁻³ mm: b + 2·z·y.
+abbrev pub ancho_trapecio : (b z y : ℕ) → ℕ
+ancho_trapecio b z y = 1000 * b + 2 * z * y
+
+-- f es el Froude del trapecio, en milésimas.
+abbrev pub EsFroudeTrapecio : (b z y s n f : ℕ) → Type 0
+EsFroudeTrapecio b z y s n f =
+    (w : ℕ) × EsLado z w
+    × EsFroude (area_trapecio b z y) (ancho_trapecio b z y) (radio2_trapecio b z y w) s n f
