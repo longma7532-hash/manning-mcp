@@ -57,6 +57,20 @@ def caudal_trapecio_flotante(b, z, y, s, n):
     return 1e6 * a * (a / p) ** (2 / 3) * math.sqrt(sm) / nm
 
 
+def tirante_trapecio(b, z, s, n, t):
+    """Menor tirante (mm) cuyo caudal (mL/s) llega a t, por bisección; None si ni 10 m alcanza."""
+    if caudal_trapecio(b, z, 10_000, s, n) < t:
+        return None
+    bajo, alto = 0, 10_000
+    while bajo + 1 < alto:
+        medio = bajo + (alto - bajo) // 2
+        if caudal_trapecio(b, z, medio, s, n) < t:
+            bajo = medio
+        else:
+            alto = medio
+    return alto
+
+
 def main():
     fallos = 0
     random.seed(23)
@@ -110,6 +124,27 @@ def main():
         fallos += 1
         print(f"FALLA: error relativo {peor:.4%} > 0.5 %")
 
+    # 4. Tirante: contrato EsTiranteTrapecio en casos al azar.
+    casos_t = sin_sol = 0
+    for _ in range(4000):
+        b = random.randint(1, 20000)
+        z = random.randint(0, 10000)
+        s = random.randint(1, 200000)
+        n = random.randint(50, 500)
+        t = random.choice([1, random.randint(1, 10**6), random.randint(1, 10**9), random.randint(1, 4 * 10**11)])
+        y = tirante_trapecio(b, z, s, n, t)
+        casos_t += 1
+        if y is None:
+            sin_sol += 1
+            ok = caudal_trapecio(b, z, 10_000, s, n) < t
+        else:
+            ok = 1 <= y <= 10_000 and caudal_trapecio(b, z, y, s, n) >= t and caudal_trapecio(b, z, y - 1, s, n) < t
+        if not ok:
+            fallos += 1
+            if fallos <= 5:
+                print(f"FALLA tirante: b={b} z={z} s={s} n={n} t={t} -> {y}")
+
+    print(f"Tirante: {casos_t} casos cumplen EsTiranteTrapecio ({sin_sol} sin solución)")
     print(f"Trapecio: {casos_z0} casos con z=0 iguales al rectangular; "
           f"error máximo frente a flotante {peor:.4%} en {casos_f} casos (Q >= 1 L/s)")
     print("Máximos: " + ", ".join(f"{k}={v:.3e}" for k, v in maximos.items()))

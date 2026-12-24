@@ -13,6 +13,9 @@ from Rattle.hidraulica.specs use
     EnRango, EnRangoCanal, EsCaudal, EsRaizCuadrada, EsRaizCubica, EsTiranteNormal,
     area, perimetro, radio2_e6
 from Rattle.hidraulica.crate.needs use
+    tirante_trapecio-loop-bajo-init-goal,
+    tirante_trapecio-loop-bajo-preserved-goal,
+    tirante_trapecio-returns-then-caudal_trapecio-caudal_mls-goal,
     caudal_trapecio-cast-result-goal,
     caudal_trapecio-overflow_mul-q-2-goal,
     caudal_trapecio-overflow_mul-radio2_e6-2-goal,
@@ -294,3 +297,68 @@ trapecio-z0-rectangular b y s n q hb hn (w, hw, (c, r, hc, hr, hq)) =
   let baja : (1000 * Z) / D / 1000 ≡ Z / D =
     div-div-eq-div-mul (1000 * Z) D 1000 ∙ grind (mul-div-mul_left {m = 1000} Z D omega) in
   ( c, r, subst (λ x. EsRaizCubica x c) r2 hc, hr, grind (hq, mil, baja) )
+
+-- ---------------------------------------------------------------------------
+-- Etapa 3, W2: tirante trapezoidal (misma bisección que `tirante_normal`).
+-- ---------------------------------------------------------------------------
+
+-- Un solo caudal por tirante: w, c y r son únicos.
+pub caudal-trapecio-unique : (b z y s n q q' : ℕ)
+    → EsCaudalTrapecio b z y s n q → EsCaudalTrapecio b z y s n q' → q ≡ q'
+caudal-trapecio-unique b z y s n q q' (w, hw, (c, r, hc, hr, hq)) (w', hw', (c', r', hc', hr', hq')) =
+  let ew : w ≡ w' = sqrt-unique ((1000000 + z * z) * 1000000) w w' hw hw' in
+  let hc2 : EsRaizCubica (radio2_trapecio b z y w) c' = subst (λ v. EsRaizCubica (radio2_trapecio b z y v) c') (sym ew) hc' in
+  let ec : c ≡ c' = cbrt-unique (radio2_trapecio b z y w) c c' hc hc2 in
+  let er : r ≡ r' = sqrt-unique (s * 1000000) r r' hr hr' in
+  grind (hq, hq', ec, er)
+
+-- Sin tirante no hay caudal.
+pub caudal-trapecio-zero : (b z s n q : ℕ) → EsCaudalTrapecio b z 0 s n q → q ≡ 0
+caudal-trapecio-zero b z s n q (w, hw, (c, r, hc, hr, hq)) = grind (hq)
+
+pub tirante_trapecio-returns-then-caudal_trapecio-caudal_mls {𝓁} : tirante_trapecio-returns-then-caudal_trapecio-caudal_mls-goal {𝓁}
+tirante_trapecio-returns-then-caudal_trapecio-caudal_mls known q hq =
+  let eq : q ≡ known.caudal_trapecio.result =
+    caudal-trapecio-unique known.args.base_mm known.args.talud_mil 10000 known.args.pendiente_ppm known.args.n_diezmil
+      q known.caudal_trapecio.result hq known.caudal_trapecio.ensures.value in
+  omega (eq, known.if-caudal_trapecio-caudal_mls.is)
+
+pub tirante_trapecio-loop-bajo-init {𝓁} : tirante_trapecio-loop-bajo-init-goal {𝓁}
+tirante_trapecio-loop-bajo-init known =
+  ( (λ q hq.
+      let hz : q ≡ 0 = caudal-trapecio-zero known.args.base_mm known.args.talud_mil known.args.pendiente_ppm known.args.n_diezmil q hq in
+      omega (hz, known.requires.1))
+  , (λ q hq.
+      let eq : q ≡ known.caudal_trapecio.result =
+        caudal-trapecio-unique known.args.base_mm known.args.talud_mil 10000 known.args.pendiente_ppm known.args.n_diezmil
+          q known.caudal_trapecio.result hq known.caudal_trapecio.ensures.value in
+      omega (eq, known.if-caudal_trapecio-caudal_mls.is))
+  , omega
+  , omega )
+
+pub tirante_trapecio-loop-bajo-preserved {𝓁} : tirante_trapecio-loop-bajo-preserved-goal {𝓁}
+tirante_trapecio-loop-bajo-preserved known =
+  let inv = known.loop-bajo.invariant in
+  let b = known.args.base_mm in
+  let z = known.args.talud_mil in
+  let s = known.args.pendiente_ppm in
+  let n = known.args.n_diezmil in
+  elim known.if-caudal_trapecio-caudal_mls-2.branch
+    [ inl way ↦
+        ( (λ q hq.
+            let eq : q ≡ known.caudal_trapecio-2.result =
+              caudal-trapecio-unique b z known.medio.result s n q known.caudal_trapecio-2.result
+                (subst (λ v. EsCaudalTrapecio b z v s n q) way.bajo-is hq) known.caudal_trapecio-2.ensures.value in
+            omega (eq, way.if-caudal_trapecio-caudal_mls-2.is))
+        , (λ q hq. inv.1 q (subst (λ v. EsCaudalTrapecio b z v s n q) way.alto-is hq))
+        , omega (way.bajo-is, way.alto-is, known.loop-bajo-test.is, known.medio.is)
+        , omega (way.alto-is, inv.3) )
+    | inr way ↦
+        ( (λ q hq. inv.0 q (subst (λ v. EsCaudalTrapecio b z v s n q) way.bajo-is hq))
+        , (λ q hq.
+            let eq : q ≡ known.caudal_trapecio-2.result =
+              caudal-trapecio-unique b z known.medio.result s n q known.caudal_trapecio-2.result
+                (subst (λ v. EsCaudalTrapecio b z v s n q) way.alto-is hq) known.caudal_trapecio-2.ensures.value in
+            omega (eq, way.if-caudal_trapecio-caudal_mls-2.is))
+        , omega (way.bajo-is, way.alto-is, known.loop-bajo-test.is, known.medio.is)
+        , omega (way.alto-is, known.loop-bajo-test.is, known.medio.is, inv.3) ) ]

@@ -8,8 +8,9 @@
   - Código viejo contra `json_rt`: 9 034 773 comparaciones, 0 diferencias. 9 errores puestos a propósito, los 9 detectados por `servidor_local.py`.
 - **Módulos:** `hidraulica` CERRADO; `json_rt` (números) CERRADO: `numero_valido` acepta exactamente los números de la RFC 8259, `escalar` redondea a la mitad hacia arriba o rechaza, `decimal` escribe el valor exacto.
 - **Qué no está demostrado:** que `json.rs` lea bien textos, listas y objetos; ahí Rattle solo prueba que no hay comportamiento indefinido.
-- **Etapa 3 (aprobada por Marko, 2026-12-24):** W1 hecho en la rama `proof/hidraulica-caudal-trapecio`: `caudal_trapecio` en mL/s, probado contra `EsCaudalTrapecio`, y con talud 0 da exactamente el caudal rectangular.
-- **Siguiente:** W2 (tirante trapezoidal) en `harness/BACKLOG.md`, cuando W1 esté en `main`.
+- **Etapa 3 (aprobada por Marko, 2026-12-24):** W1 fusionado (PR #16): `caudal_trapecio` en mL/s, probado contra `EsCaudalTrapecio`, y con talud 0 da exactamente el caudal rectangular.
+- **W2 en la rama `proof/hidraulica-tirante-trapecio`:** `tirante_trapecio` da el menor tirante cuyo caudal llega al objetivo, o `None` si ni con 10 m se llega.
+- **Siguiente:** W3 (Froude trapezoidal) en `harness/BACKLOG.md`, cuando W2 esté en `main`.
 
 
 ## Sesión 2026-12-23 (tarde) — Claude: G0 real, CLAUDE.md y G3-local (historial; todo fusionado)
