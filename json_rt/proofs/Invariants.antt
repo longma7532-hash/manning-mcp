@@ -1,9 +1,9 @@
 from RattleGenerated.Prelude use ThisTarget
 mod invariants ⦃this_target : ThisTarget⦄ where
 
-from Rattle.json_rt.crate.given use numero_valido-given
-from Rattle.json_rt.specs use EsCifraEn
-from RattleGenerated.Prelude use length, ℕ, ◌-◌, ◌<◌, ◌≡◌, ◌≤◌
+from Rattle.json_rt.crate.given use escalar-given, numero_valido-given
+from Rattle.json_rt.specs use ByteEs, Digitos, EsCifraEn, ValorCifras
+from RattleGenerated.Prelude use drop, length, take, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≡◌, ◌≤◌
 
 -- Cada bucle de cifras arranca sobre una cifra (`EsCifraEn b i-initial`) y, si ya
 -- avanzó, el byte anterior a `i` es una cifra. Con eso, al salir del bucle el
@@ -28,4 +28,31 @@ numero_valido = record {
       × (now.i-initial < now.i → EsCifraEn now.b.now (now.i - 1))
       × ((k : ℕ) → now.i-initial ≤ k → k < now.i → EsCifraEn now.b.now k);
   dig_exp-measure = λ now. length now.b - now.i;
+}
+
+abbrev pub escalar {𝓁} : escalar-given {𝓁, _}
+escalar = record {
+  ent = λ now. (now.i ≤ length now.b.now) × (now.n ≡ length now.b.now) × (now.entero ≤ 184467440737095516159)
+      × (now.entero ≡ ValorCifras 0 (take now.i now.b.now)) × Digitos now.b.now 0 now.i;
+  ent-measure = λ now. length now.b - now.i;
+  frac = λ now. (now.i ≤ length now.b.now) × (now.n ≡ length now.b.now) × (now.decimales ≤ 19)
+      × (now.p < now.i) × Digitos now.b.now (now.p + 1) now.i
+      × (now.leidas ≤ now.decimales + 1)
+      × (now.leidas ≤ now.decimales → now.fraccion < 10 ^ now.leidas)
+      × (now.decimales < now.leidas → now.fraccion < 10 ^ now.decimales)
+      × (now.leidas ≤ now.decimales
+          → (now.leidas ≡ now.i - (now.p + 1))
+            × (now.fraccion ≡ ValorCifras 0 (take (now.i - (now.p + 1)) (drop (now.p + 1) now.b.now)))
+            × (now.siguiente ≡ 0))
+      × (now.decimales < now.leidas
+          → (now.leidas ≡ now.decimales + 1) × (now.decimales < now.i - (now.p + 1))
+            × (now.fraccion ≡ ValorCifras 0 (take now.decimales (drop (now.p + 1) now.b.now)))
+            × ByteEs now.b.now (now.p + 1 + now.decimales) (now.siguiente + 48));
+  frac-measure = λ now. length now.b - now.i;
+  relleno = λ now. (now.usadas ≤ now.decimales) × (now.decimales ≤ 19) × (now.fraccion < 10 ^ now.usadas)
+      × (now.usadas-initial ≤ now.usadas)
+      × (now.fraccion ≡ now.fraccion-initial * 10 ^ (now.usadas - now.usadas-initial));
+  relleno-measure = λ now. now.decimales - now.usadas;
+  potencia = λ now. (now.k ≤ now.decimales) × (now.decimales ≤ 19) × (now.escala ≡ 10 ^ now.k);
+  potencia-measure = λ now. now.decimales - now.k;
 }

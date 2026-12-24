@@ -1,7 +1,7 @@
 -- Definiciones matemáticas de la Capa A de `json_rt`.
 
 from Prim.Native.Nat use suc, zero
-from RattleGenerated.Prelude use Bool, List, Option, Some, None, false, length, true, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌↔◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
+from RattleGenerated.Prelude use Bool, List, Option, Some, None, [], drop, false, length, take, true, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
 from native.List use get_elem?
 
 -- Dígito ASCII '0' (48) .. '9' (57).
@@ -66,3 +66,32 @@ abbrev pub EsNumeroJson : List ℕ → Type 0
 EsNumeroJson xs =
     (a : ℕ) × (b : ℕ) × (c : ℕ)
     × Signo xs a × ParteEntera xs a b × ParteFrac xs b c × ParteExp xs c (length xs)
+
+-- ---------------------------------------------------------------------------
+-- `escalar` (Fase B, B4a): un decimal sin signo ni exponente, a entero de punto fijo.
+-- `pruebas/modelo_escalar.py` compara estas definiciones con el código.
+-- ---------------------------------------------------------------------------
+
+-- Valor de una lista de cifras ASCII, empezando con `leido` ya acumulado.
+abbrev pub ValorCifras : ℕ → List ℕ → ℕ
+ValorCifras leido [] = leido
+ValorCifras leido (x ∷ xs) = ValorCifras (leido * 10 + (x - 48)) xs
+
+-- xs es un decimal "ddd", "ddd.ddd", ".ddd" o "ddd." con el punto (o el final) en p;
+-- "." solo y "" no lo son.
+abbrev pub EsDecimal : List ℕ → ℕ → Type 0
+EsDecimal xs p =
+    Digitos xs 0 p
+    × (((p ≡ length xs) × (0 < p)) ⊎ (ByteEs xs p 46 × (1 < length xs) × Digitos xs (p + 1) (length xs)))
+
+-- Todas las cifras de xs, sin el punto: el valor de xs por 10 ^ (cifras de la fracción).
+abbrev pub Numerador : List ℕ → ℕ → ℕ
+Numerador xs p = ValorCifras (ValorCifras 0 (take p xs)) (drop (p + 1) xs)
+
+-- numerador / 10 ^ cifras, por 10 ^ decimales, redondeado a la mitad hacia arriba.
+abbrev pub Redondeo : ℕ → ℕ → ℕ → ℕ
+Redondeo numerador cifras decimales = (2 * numerador * 10 ^ decimales + 10 ^ cifras) / (2 * 10 ^ cifras)
+
+-- El entero de punto fijo que representa xs con `decimales` cifras.
+abbrev pub Escalado : List ℕ → ℕ → ℕ → ℕ
+Escalado xs p decimales = Redondeo (Numerador xs p) (length xs - (p + 1)) decimales

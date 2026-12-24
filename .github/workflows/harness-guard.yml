@@ -33,3 +33,6 @@ jobs:
 
       - name: modelo_numero_json.py (EsNumeroJson = numero_valido = RFC 8259)
         run: python3 pruebas/modelo_numero_json.py 5
+
+      - name: modelo_escalar.py (Escalado = escalar nuevo = escalar viejo, topes 2^64/100/256/1000)
+        run: python3 pruebas/modelo_escalar.py 5

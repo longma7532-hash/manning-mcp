@@ -1,13 +1,40 @@
 from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 
+pub mod Escalar
+
 from Rattle.json_rt.crate.needs use
+    escalar-ent-preserved-goal,
+    escalar-frac-preserved-goal,
+    escalar-prove-4-goal,
+    escalar-returns-then-entero-gt18446744073709551615-clause-rechazo-goal,
+    escalar-returns-then-entero-gt18446744073709551615-2-clause-rechazo-goal,
     numero_valido-returns-clause-gramatica-goal,
     numero_valido-returns-then-not-es_cifra_en-3-clause-gramatica-goal
-from Rattle.json_rt.specs use ParteExp
+from Rattle.json_rt.specs use Digitos, EsCifra, ParteExp, ValorCifras
+from Rattle.json_rt.crate.proofs.Escalar use
+    corte-despues, cota-resto, digito-en, digitos-paso, escalado-corto, escalado-cota-inf,
+    escalado-queda, escalado-sube, at-drop, valor-paso, valor-prefijo, ventana-paso
+from native.List use drop_of_length-le, length-drop, take-length
+from std.Path use ap, refl, sym, subst, ◌∙◌
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound
+from native.List use get_elem?
+from RattleGenerated.Prelude use Some, ◌⊎◌
+from RattleGenerated.Prelude use [], drop, take, ◌-◌
 from RattleGenerated.Prelude use inl, inr, length, ◌≡◌
 
-pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+from Rattle.core.specs.Lemmas.Auto use auto
+from native.Nat use pow-le-pow_right, pow-suc, mul-le-mul
+from RattleGenerated.Prelude use ℕ, ◌*◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
+
+-- Potencias de 10 (escalar): crecen con el exponente, y un paso más es por 10.
+pub pot10-le : (i j : ℕ) → i ≤ j → 10 ^ i ≤ 10 ^ j
+pot10-le i j h = pow-le-pow_right {n = 10} omega h
+
+pub pot10-suc : (k : ℕ) → 10 ^ (k + 1) ≡ 10 ^ k * 10
+pot10-suc k = grind (pow-suc 10 k)
+
+pub ruleset default_tactic = (auto, pot10-le, pot10-suc)
 
 -- Con 'e' pero sin cifras detrás, ninguna lectura de `b` es un número: su exponente empezaría
 -- en este mismo i, que no es una cifra.
@@ -48,3 +75,188 @@ numero_valido-returns-clause-gramatica known =
         inl fin ↦ grind
       | inr exp ↦ grind (exp.4.2 known.after-if-i-n-3.i)
       ])
+
+-- ---------------------------------------------------------------------------
+-- `escalar` (B4a). Los lemas están en `Escalar.antt`; aquí se responden los goals.
+-- ---------------------------------------------------------------------------
+
+-- Un ciclo del bucle de la parte entera: una cifra más en `entero` y en el tramo de dígitos.
+pub escalar-ent-preserved {𝓁} : escalar-ent-preserved-goal {𝓁}
+escalar-ent-preserved known =
+  let inv = known.ent.invariant in
+  let xs = known.args.b.now in
+  let cifra : EsCifra known.element-b.value = known.es_cifra.ensures.value.0 known.if-es_cifra.is in
+  let dig = digitos-paso xs 0 known.ent.i known.element-b.value inv.4 known.element-b.is cifra in
+  ( omega (inv.0, inv.1, known.i.is, known.if-i-n.is)
+  , inv.1
+  , omega (known.entero.is, known.if-entero-gt18446744073709551615.is, cifra.1)
+  , grind (known.entero.is, known.i.is, inv.3,
+      valor-paso xs known.ent.i known.element-b.value known.element-b.is)
+  , subst (λ j. Digitos xs 0 j) (sym known.i.is) dig )
+
+-- Un ciclo del bucle de la fracción, en sus tres ramas: guarda la cifra, guarda la cifra
+-- cortada o la salta.
+pub escalar-frac-preserved {𝓁} : escalar-frac-preserved-goal {𝓁}
+escalar-frac-preserved known =
+  let inv = known.frac.invariant in
+  let xs = known.args.b.now in
+  let p = known.ent.i in
+  let i = known.frac.i in
+  let x = known.element-b-2.value in
+  let cifra : EsCifra x = known.es_cifra-then-i-n.ensures.value.0 known.if-es_cifra-then-i-n.is in
+  let dig = subst (λ j. Digitos xs (p + 1) j) (sym known.i-2.is)
+    (digitos-paso xs (p + 1) i x inv.4 known.element-b-2.is cifra) in
+  let dentro : known.i-2.result ≤ length xs = omega (inv.1, known.if-i-n-then-b-eq46.is, known.i-2.is) in
+  let despues : p < known.i-2.result = omega (inv.3, known.i-2.is) in
+  elim known.if-leidas-decimales.branch [
+    inl way ↦
+      let hL : known.if-leidas-decimales.leidas ≡ known.frac.leidas + 1 = way.leidas-is ∙ way.leidas.is in
+      let hF : known.if-leidas-decimales.fraccion ≡ known.frac.fraccion * 10 + (x - 48) =
+        way.fraccion-is ∙ way.fraccion.is in
+      let hS : known.if-leidas-decimales.siguiente ≡ known.frac.siguiente = way.siguiente-is in
+      let tri = inv.8 (omega way.if-leidas-decimales.is) in
+      let cota = inv.6 (omega way.if-leidas-decimales.is) in
+      let paso = ventana-paso xs (p + 1) i x (omega inv.3) known.element-b-2.is in
+      ( dentro, inv.1, inv.2, despues, dig
+      , omega (hL, way.if-leidas-decimales.is)
+      , λ _. grind (hF, hL, cota, cifra.1, pot10-suc known.frac.leidas)
+      , λ h. absurd (omega (h, hL, way.if-leidas-decimales.is))
+      , λ _. ( omega (hL, tri.0, known.i-2.is, inv.3)
+             , grind (hF, tri.1, known.i-2.is, paso)
+             , omega (hS, tri.2) )
+      , λ h. absurd (omega (h, hL, way.if-leidas-decimales.is)) )
+  | inr way ↦
+      let hF : known.if-leidas-decimales.fraccion ≡ known.frac.fraccion = way.fraccion-is in
+      elim way.if-leidas-decimales-else-leidas-decimales.branch [
+        inl corte ↦
+          let hL : known.if-leidas-decimales.leidas ≡ known.args.decimales + 1 =
+            way.leidas-is ∙ corte.leidas-is ∙ grind (corte.leidas.is, corte.if-leidas-decimales-else-leidas-decimales.is) in
+          let hS : known.if-leidas-decimales.siguiente ≡ x - 48 =
+            way.siguiente-is ∙ corte.siguiente-is ∙ corte.siguiente.is in
+          let igual = corte.if-leidas-decimales-else-leidas-decimales.is in
+          let tri = inv.8 (omega igual) in
+          let cota = inv.6 (omega igual) in
+          let idx : p + 1 + known.args.decimales ≡ i = omega (tri.0, igual, inv.3) in
+          let val : known.if-leidas-decimales.siguiente + 48 ≡ x = omega (hS, cifra.0) in
+          ( dentro, inv.1, inv.2, despues, dig
+          , omega hL
+          , λ h. absurd (omega (h, hL))
+          , λ _. grind (hF, cota, igual)
+          , λ h. absurd (omega (h, hL))
+          , λ _. ( hL
+                 , omega (tri.0, igual, known.i-2.is, inv.3)
+                 , grind (hF, tri.1, tri.0, igual)
+                 , grind (idx, val, known.element-b-2.is) ) )
+      | inr salta ↦
+          let hL : known.if-leidas-decimales.leidas ≡ known.frac.leidas = way.leidas-is ∙ salta.leidas-is in
+          let hS : known.if-leidas-decimales.siguiente ≡ known.frac.siguiente =
+            way.siguiente-is ∙ salta.siguiente-is in
+          let lt : known.args.decimales < known.frac.leidas =
+            omega (way.if-leidas-decimales.is, salta.if-leidas-decimales-else-leidas-decimales.is) in
+          let quad = inv.9 lt in
+          ( dentro, inv.1, inv.2, despues, dig
+          , omega (inv.5, hL)
+          , λ h. absurd (omega (h, hL, lt))
+          , λ _. grind (hF, inv.7 lt)
+          , λ h. absurd (omega (h, hL, lt))
+          , λ _. ( omega (quad.0, hL)
+                 , omega (quad.1, known.i-2.is)
+                 , grind (hF, quad.2)
+                 , grind (hS, quad.3) ) )
+      ]
+  ]
+
+-- Si la parte entera ya no cabe en u64, ninguna lectura decimal cabe: su punto está en i o
+-- después, y el resultado no baja de las cifras de antes del punto.
+pub escalar-returns-then-entero-gt18446744073709551615-clause-rechazo {𝓁} :
+    escalar-returns-then-entero-gt18446744073709551615-clause-rechazo-goal {𝓁}
+escalar-returns-then-entero-gt18446744073709551615-clause-rechazo known = λ _ _ q dq.
+  let inv = known.ent.invariant in
+  let xs = known.args.b.now in
+  let antes = corte-despues xs known.ent.i q inv.4 dq in
+  let pre = valor-prefijo xs known.ent.i q antes in
+  let inf = escalado-cota-inf xs q known.args.decimales in
+  let dos64 : 2 ^ 64 ≡ 18446744073709551616 = refl in
+  omega (inv.3, pre, inf, dos64, known.if-entero-gt18446744073709551615.is)
+
+pub escalar-returns-then-entero-gt18446744073709551615-2-clause-rechazo {𝓁} :
+    escalar-returns-then-entero-gt18446744073709551615-2-clause-rechazo-goal {𝓁}
+escalar-returns-then-entero-gt18446744073709551615-2-clause-rechazo known = λ _ _ q dq.
+  let inv = known.ent.invariant in
+  let xs = known.args.b.now in
+  let antes = corte-despues xs known.ent.i q inv.4 dq in
+  let pre = valor-prefijo xs known.ent.i q antes in
+  let inf = escalado-cota-inf xs q known.args.decimales in
+  let dos64 : 2 ^ 64 ≡ 18446744073709551616 = refl in
+  omega (inv.3, pre, inf, dos64, known.if-entero-gt18446744073709551615-2.is)
+
+-- El valor: sin punto, con fracción corta (exacta) o con fracción larga (redondeo por la
+-- cifra en la posición `decimales`).
+pub escalar-prove-4 {𝓁} : escalar-prove-4-goal {𝓁}
+escalar-prove-4 known =
+  let xs = known.args.b.now in
+  let p = known.ent.i in
+  let d = known.args.decimales in
+  let E = known.ent.entero in
+  let rel = known.relleno.invariant in
+  let usadas : known.relleno.usadas ≡ d = omega (rel.0, known.relleno-test.is) in
+  let hFr : known.relleno.fraccion ≡ known.after-if-i-n-2.fraccion * 10 ^ (d - known.if-usadas-decimales.usadas) =
+    grind (rel.4, usadas) in
+  let hE : E ≡ ValorCifras 0 (take p xs) = known.prove.1 in
+  let fin : known.after-if-i-n-2.i ≡ length xs = known.if-i-n-3.is ∙ known.len-n.ensures.value in
+  elim known.after-if-i-n-2.branch [
+    inl way ↦
+      let fi = way.frac.invariant in
+      let fin2 : way.frac.i ≡ length xs = sym way.i-is ∙ fin in
+      let f = drop (p + 1) xs in
+      let largo : length f ≡ length xs - (p + 1) = length-drop (p + 1) xs in
+      let digf : Digitos xs (p + 1) (length xs) = subst (λ j. Digitos xs (p + 1) j) fin2 fi.4 in
+      let casos : (known.after-if-i-n-2.leidas ≤ d) ⊎ (d < known.after-if-i-n-2.leidas) = omega in
+      elim casos [
+        inl corto ↦
+          let tri = fi.8 (omega (corto, way.leidas-is)) in
+          let hU : known.if-usadas-decimales.usadas ≡ known.after-if-i-n-2.leidas =
+            elim known.if-usadas-decimales.branch [
+              inl u ↦ absurd (omega (u.if-usadas-decimales.is, corto))
+            | inr u ↦ u.usadas-is
+            ] in
+          let m : way.frac.i - (p + 1) ≡ length f = omega (fin2, largo) in
+          let todo : take (way.frac.i - (p + 1)) f ≡ f = ap (λ k. take k f) m ∙ take-length f in
+          let hF0 : known.after-if-i-n-2.fraccion ≡ ValorCifras 0 f =
+            way.fraccion-is ∙ tri.1 ∙ ap (λ l. ValorCifras 0 l) todo in
+          let hL : known.after-if-i-n-2.leidas ≡ length f = way.leidas-is ∙ tri.0 ∙ m in
+          let ec = escalado-corto (ValorCifras 0 (take p xs)) f d (omega (corto, hL)) in
+          ( λ h5. absurd (omega (h5, way.siguiente-is, tri.2))
+          , λ _. grind (ec, largo, hE, hFr, hU, hF0, hL) )
+      | inr largo2 ↦
+          let quad = fi.9 (omega (largo2, way.leidas-is)) in
+          let hU : known.if-usadas-decimales.usadas ≡ d =
+            elim known.if-usadas-decimales.branch [
+              inl u ↦ u.usadas-is
+            | inr u ↦ absurd (omega (u.if-usadas-decimales.is, largo2))
+            ] in
+          let hF0 : known.after-if-i-n-2.fraccion ≡ ValorCifras 0 (take d f) = way.fraccion-is ∙ quad.2 in
+          let S = known.after-if-i-n-2.siguiente in
+          let enxs : get_elem? xs (p + 1 + d) ≡ Some (S + 48) = grind (quad.3, way.siguiente-is) in
+          let enf : get_elem? f d ≡ Some (S + 48) = at-drop xs (p + 1) d ∙ enxs in
+          let corta : d < length f = omega (quad.1, fin2, largo) in
+          let cifra : EsCifra (S + 48) =
+            digito-en xs (p + 1) (length xs) (p + 1 + d) (S + 48) digf omega (at_bound xs _ enxs) enxs in
+          let cota = cota-resto xs (p + 1) d digf in
+          let sube = escalado-sube (ValorCifras 0 (take p xs)) f d (S + 48) corta enf cota in
+          let queda = escalado-queda (ValorCifras 0 (take p xs)) f d (S + 48) corta enf cota in
+          ( λ h5. grind (sube cifra.1 (omega h5), largo, hE, hFr, hU, hF0)
+          , λ h4. grind (queda (omega h4), largo, hE, hFr, hU, hF0) )
+      ]
+  | inr way ↦
+      let hp : p ≡ length xs = sym way.i-is ∙ fin in
+      let hU : known.if-usadas-decimales.usadas ≡ 0 =
+        elim known.if-usadas-decimales.branch [
+          inl u ↦ absurd (omega (u.if-usadas-decimales.is, way.leidas-is))
+        | inr u ↦ u.usadas-is ∙ way.leidas-is
+        ] in
+      let vacio : drop (p + 1) xs ≡ [] = drop_of_length-le xs (omega hp) in
+      let ec = escalado-corto (ValorCifras 0 (take p xs)) [] d omega in
+      ( λ h5. absurd (omega (h5, way.siguiente-is))
+      , λ _. grind (ec, vacio, hp, hE, hFr, way.fraccion-is, hU) )
+  ]

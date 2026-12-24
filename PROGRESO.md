@@ -6,7 +6,8 @@
 - **Rama `proof/json-rt-esnumerojson-ida` (B2, PR #11):** `numero_valido` asegura `result ≡ true → specs.EsNumeroJson b.now`: todo lo que acepta es un número JSON según la RFC 8259. La dirección contraria va en B3.
 - **Rama `proof/json-rt-esnumerojson-equiv` (B3, PR #12; incluye B2):** `(result ≡ true) ↔ specs.EsNumeroJson b.now`: `numero_valido` acepta todos los números JSON de la RFC 8259 y solo esos.
 - **Módulos:** `hidraulica` CERRADO; `servidor` verificado (G3), aún con su propia copia de `numero_valido` hasta B5.
-- **Siguiente:** B4 (`escalar()` y `decimal()` con contrato de redondeo) en `harness/BACKLOG.md`, un PR por paso con base `main`.
+- **Hecho en B4a:** `json_rt::escalar` probado: si da `Some r`, el texto es un decimal y r es su valor redondeado (`Escalado`); si da `None` con `decimales ≤ 19`, el resultado exacto no cabe en u64.
+- **Siguiente:** B4b (`decimal()` con contrato) en `harness/BACKLOG.md`, un PR por paso con base `main`.
 
 
 ## Sesión 2026-12-23 (tarde) — Claude: G0 real, CLAUDE.md y G3-local (historial; todo fusionado)
