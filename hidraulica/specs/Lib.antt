@@ -49,3 +49,44 @@ EsTiranteNormal b s n t (Some y) =
     × ((q : ℕ) → EsCaudal b (y - 1) s n q → q < t)
 EsTiranteNormal b s n t None =
     (q : ℕ) → EsCaudal b 10000 s n q → q < t
+
+-- ---------------------------------------------------------------------------
+-- Etapa 3: secciones trapezoidal y circular. Lo nuevo da el caudal en mL/s.
+-- Unidades: talud z en milésimas (H:V); áreas en 10⁻³ mm²; perímetro trapezoidal
+-- en 10⁻⁶ mm; R²·10⁶ con R en mm. `pruebas/modelo_secciones.py` compara con
+-- Manning en punto flotante y, con z = 0, con el canal rectangular.
+-- ---------------------------------------------------------------------------
+
+-- q es el caudal de Manning de una sección de área a (10⁻³ mm²) y R²·10⁶ = r2,
+-- en mL/s: q = ⌊a·c·r / (10⁹·n)⌋, con c = ⌊∛r2⌋ y r = ⌊√(S·10⁶)⌋.
+abbrev pub EsManning : (a r2 s n q : ℕ) → Type 0
+EsManning a r2 s n q =
+    (c : ℕ) × (r : ℕ) × EsRaizCubica r2 c × EsRaizCuadrada (s * 1000000) r
+    × (q ≡ (a * c * r) / (1000000000 * n))
+
+-- Rangos del trapecio: los del canal y talud de 0 a 10 (z = 0 es el rectángulo).
+abbrev pub EnRangoTrapecio : (b z s n : ℕ) → Type 0
+EnRangoTrapecio b z s n = EnRangoCanal b s n × (z ≤ 10000)
+
+-- Área del trapecio en 10⁻³ mm²: (b + z·y)·y con z en milésimas.
+abbrev pub area_trapecio : (b z y : ℕ) → ℕ
+area_trapecio b z y = 1000 * b * y + z * y * y
+
+-- w = ⌊√(1 + z²)·10⁶⌋: largo de cada lado inclinado por mm de tirante, en 10⁻⁶ mm.
+abbrev pub EsLado : (z w : ℕ) → Type 0
+EsLado z w = EsRaizCuadrada ((1000000 + z * z) * 1000000) w
+
+-- Perímetro mojado en 10⁻⁶ mm.
+abbrev pub perimetro_trapecio : (b y w : ℕ) → ℕ
+perimetro_trapecio b y w = b * 1000000 + 2 * y * w
+
+-- R²·10⁶ con R = A/P en mm.
+abbrev pub radio2_trapecio : (b z y w : ℕ) → ℕ
+radio2_trapecio b z y w =
+    (area_trapecio b z y * area_trapecio b z y * 1000000000000)
+    / (perimetro_trapecio b y w * perimetro_trapecio b y w)
+
+-- q es el caudal del trapecio en mL/s.
+abbrev pub EsCaudalTrapecio : (b z y s n q : ℕ) → Type 0
+EsCaudalTrapecio b z y s n q =
+    (w : ℕ) × EsLado z w × EsManning (area_trapecio b z y) (radio2_trapecio b z y w) s n q

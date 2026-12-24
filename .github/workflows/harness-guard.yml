@@ -39,3 +39,6 @@ jobs:
 
       - name: modelo_decimal.py (contrato de decimal = decimal nuevo = decimal viejo)
         run: python3 pruebas/modelo_decimal.py
+
+      - name: modelo_secciones.py (trapecio entero vs flotante; z = 0 igual al rectangular)
+        run: python3 pruebas/modelo_secciones.py

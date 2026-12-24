@@ -2,16 +2,21 @@ from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 
 from Prim.Native.Nat use suc, zero
-from native.Nat use div-le_of_le-mul, mul-le-mul
+from native.Nat use div-div-eq-div-mul, mul-div-mul_left, div-le_of_le-mul, div-mul-le_self, mul-le-mul, mul-le-mul_left, mul-le-mul_right
 from RattleGenerated.Prelude use
     Bool, List, None, Option, Some, false, inl, inr, refl, true, ℕ, ⊤,
     ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌↔◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
 from std.Path use ap, subst, sym, ◌∙◌
 pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
 from Rattle.hidraulica.specs use
+    EsCaudalTrapecio, EsLado, area_trapecio, perimetro_trapecio, radio2_trapecio,
     EnRango, EnRangoCanal, EsCaudal, EsRaizCuadrada, EsRaizCubica, EsTiranteNormal,
     area, perimetro, radio2_e6
 from Rattle.hidraulica.crate.needs use
+    caudal_trapecio-cast-result-goal,
+    caudal_trapecio-overflow_mul-q-2-goal,
+    caudal_trapecio-overflow_mul-radio2_e6-2-goal,
+    caudal_trapecio-prove-goal,
     caudal_rectangular-cast-result-goal,
     caudal_rectangular-overflow_mul-q-2-goal,
     caudal_rectangular-prove-goal,
@@ -180,3 +185,112 @@ tirante_normal-loop-bajo-preserved known =
               omega (eq, way.if-caudal_rectangular-caudal_ls-2.is))
           , omega (way.bajo-is, way.alto-is, known.loop-bajo-test.is, known.medio.is)
           , omega (way.alto-is, known.loop-bajo-test.is, known.medio.is, inv.3) ) ]
+
+-- ---------------------------------------------------------------------------
+-- Etapa 3, W1: caudal trapezoidal.
+-- ---------------------------------------------------------------------------
+
+-- El área del trapecio cabe holgada: a lo más 1.2·10¹² (10⁻³ mm²).
+pub area-trapecio-cota : (b z y : ℕ) → b ≤ 20000 → z ≤ 10000 → y ≤ 10000
+    → 1000 * b * y + z * y * y ≤ 1200000000000
+area-trapecio-cota b z y hb hz hy =
+  let by : b * y ≤ 20000 * 10000 = mul-le-mul hb hy in
+  let yy : y * y ≤ 10000 * 10000 = mul-le-mul hy hy in
+  let zyy : z * (y * y) ≤ 10000 * (10000 * 10000) = mul-le-mul hz yy in
+  grind (by, zyy)
+
+-- Cada lado inclinado mide al menos z por mm de tirante: 1000·z ≤ w.
+pub lado-cota : (z w : ℕ) → EsLado z w → 1000 * z ≤ w
+lado-cota z w hw =
+  let casos : (w < 1000 * z) ⊎ (1000 * z ≤ w) = omega in
+  elim casos
+    [ inl lt ↦
+        let m : (w + 1) * (w + 1) ≤ (1000 * z) * (1000 * z) = sq-mono (w + 1) (1000 * z) omega in
+        absurd (grind (m, hw.1))
+    | inr ge ↦ ge ]
+
+-- R ≤ y también en el trapecio: R²·10⁶ ≤ y²·10⁶ ≤ 10¹⁴.
+pub radio2-trapecio-cota : (b z y w : ℕ) → 1 ≤ b → y ≤ 10000 → EsLado z w
+    → radio2_trapecio b z y w ≤ 100000000000000
+radio2-trapecio-cota b z y w hb hy hw =
+  let A = 1000 * b * y + z * y * y in
+  let P = b * 1000000 + 2 * y * w in
+  let lado : 1000 * z ≤ w = lado-cota z w hw in
+  let zyy : (1000 * z) * (y * y) ≤ (2 * w) * (y * y) = mul-le-mul_right (y * y) (omega lado) in
+  let base : 1000 * A ≤ y * P = grind (zyy) in
+  let cuad : (1000 * A) * (1000 * A) ≤ (y * P) * (y * P) = sq-mono (1000 * A) (y * P) base in
+  let yy : y * y ≤ 100000000 = sq-mono y 10000 hy in
+  let lado2 : (P * P) * ((y * y) * 1000000) ≤ (P * P) * 100000000000000 = grind (yy) in
+  let num : (A * A) * 1000000000000 ≤ (P * P) * 100000000000000 = grind (cuad, lado2) in
+  div-le_of_le-mul (P * P) num
+
+pub caudal_trapecio-overflow_mul-radio2_e6-2 {𝓁} : caudal_trapecio-overflow_mul-radio2_e6-2-goal {𝓁}
+caudal_trapecio-overflow_mul-radio2_e6-2 known =
+  let r = known.requires in
+  let ha : known.a.result ≤ 1200000000000 =
+    grind (area-trapecio-cota known.args.base_mm known.args.talud_mil known.args.tirante_mm r.0.0.1 r.0.1 r.1,
+      known.area.is, known.a.is) in
+  let aa : known.a.result * known.a.result ≤ 1200000000000 * 1200000000000 = sq-mono known.a.result 1200000000000 ha in
+  grind (aa)
+
+pub caudal_trapecio-prove {𝓁} : caudal_trapecio-prove-goal {𝓁}
+caudal_trapecio-prove known =
+  let r = known.requires in
+  let rb = radio2-trapecio-cota known.args.base_mm known.args.talud_mil known.args.tirante_mm
+    known.raiz_cuadrada-w.result r.0.0.0 r.1 known.raiz_cuadrada-w.ensures.value in
+  grind (rb, known.area.is, known.perimetro.is, known.a.is, known.p.is, known.radio2_e6.is)
+
+pub caudal_trapecio-overflow_mul-q-2 {𝓁} : caudal_trapecio-overflow_mul-q-2-goal {𝓁}
+caudal_trapecio-overflow_mul-q-2 known =
+  let r = known.requires in
+  let ha : known.a.result ≤ 1200000000000 =
+    grind (area-trapecio-cota known.args.base_mm known.args.talud_mil known.args.tirante_mm r.0.0.1 r.0.1 r.1,
+      known.area.is, known.a.is) in
+  let hc : known.raiz_cubica-c.result ≤ 46416 =
+    cbrt-bound known.radio2_e6.result known.raiz_cubica-c.result known.prove known.raiz_cubica-c.ensures.value in
+  let hs : known.raiz_cuadrada-s.result ≤ 447214 =
+    sqrt-bound known.args.pendiente_ppm known.raiz_cuadrada-s.result r.0.0.3 known.raiz_cuadrada-s.ensures.value in
+  let ac : known.a.result * known.raiz_cubica-c.result ≤ 1200000000000 * 46416 = mul-le-mul ha hc in
+  let acs : known.a.result * known.raiz_cubica-c.result * known.raiz_cuadrada-s.result ≤ 1200000000000 * 46416 * 447214 =
+    mul-le-mul ac hs in
+  grind (acs)
+
+pub caudal_trapecio-cast-result {𝓁} : caudal_trapecio-cast-result-goal {𝓁}
+caudal_trapecio-cast-result known =
+  let r = known.requires in
+  let ha : known.a.result ≤ 1200000000000 =
+    grind (area-trapecio-cota known.args.base_mm known.args.talud_mil known.args.tirante_mm r.0.0.1 r.0.1 r.1,
+      known.area.is, known.a.is) in
+  let hc : known.raiz_cubica-c.result ≤ 46416 =
+    cbrt-bound known.radio2_e6.result known.raiz_cubica-c.result known.prove known.raiz_cubica-c.ensures.value in
+  let hs : known.raiz_cuadrada-s.result ≤ 447214 =
+    sqrt-bound known.args.pendiente_ppm known.raiz_cuadrada-s.result r.0.0.3 known.raiz_cuadrada-s.ensures.value in
+  let ac : known.a.result * known.raiz_cubica-c.result ≤ 1200000000000 * 46416 = mul-le-mul ha hc in
+  let acs : known.a.result * known.raiz_cubica-c.result * known.raiz_cuadrada-s.result ≤ 1200000000000 * 46416 * 447214 =
+    mul-le-mul ac hs in
+  let den : 50000000000 ≤ 1000000000 * known.args.n_diezmil = omega r.0.0.4 in
+  let X = known.a.result * known.raiz_cubica-c.result * known.raiz_cuadrada-s.result in
+  let D = 1000000000 * known.args.n_diezmil in
+  let qd : X / D * D ≤ X = div-mul-le_self X D in
+  let q50 : (X / D) * 50000000000 ≤ (X / D) * D = mul-le-mul_left (X / D) den in
+  grind (known.q.is, qd, q50, acs)
+
+-- Control: con talud 0 el trapecio es el rectángulo, y su caudal en mL/s,
+-- truncado a L/s, es exactamente el de `caudal_rectangular`.
+pub trapecio-z0-rectangular : (b y s n q : ℕ) → 1 ≤ b → 1 ≤ n
+    → EsCaudalTrapecio b 0 y s n q → EsCaudal b y s n (q / 1000)
+trapecio-z0-rectangular b y s n q hb hn (w, hw, (c, r, hc, hr, hq)) =
+  let uno : EsRaizCuadrada ((1000000 + 0 * 0) * 1000000) 1000000 = (grind, grind) in
+  let w1 : w ≡ 1000000 = sqrt-unique ((1000000 + 0 * 0) * 1000000) w 1000000 hw uno in
+  let X = (b * y) * (b * y) * 1000000 in
+  let Y = (b + 2 * y) * (b + 2 * y) in
+  let num : area_trapecio b 0 y * area_trapecio b 0 y * 1000000000000 ≡ 1000000000000 * X = grind in
+  let den : perimetro_trapecio b y w * perimetro_trapecio b y w ≡ 1000000000000 * Y = grind (w1) in
+  let r2 : radio2_trapecio b 0 y w ≡ radio2_e6 b y =
+    grind (num, den, mul-div-mul_left {m = 1000000000000} X Y omega) in
+  let D = 1000000000 * n in
+  let Z = (b * y) * c * r in
+  let mil : area_trapecio b 0 y * c * r ≡ 1000 * Z = grind in
+  let baja : (1000 * Z) / D / 1000 ≡ Z / D =
+    div-div-eq-div-mul (1000 * Z) D 1000 ∙ grind (mul-div-mul_left {m = 1000} Z D omega) in
+  ( c, r, subst (λ x. EsRaizCubica x c) r2 hc, hr, grind (hq, mil, baja) )

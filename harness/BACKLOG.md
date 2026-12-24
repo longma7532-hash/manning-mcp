@@ -35,6 +35,14 @@
     - [x] B5. `//json_rt` enlazado en `servidor/BUILD.bazel`; `json.rs` ya no tiene copias de `es_cifra*`, `numero_valido`, `escalar` ni `decimal`. `rattle_targets.py` verifica también `//servidor:servidor` ante cambios en `json_rt/`, `servidor_local.py` compila `json_rt` y hay 9 casos nuevos en `pruebas/` (29 respuestas). Rama `feat/servidor-json-rt`.
 - [ ] Resto de `json.rs` (textos, listas, objetos: `analizar`) en Rattle puro con contrato. Sin plan todavía; lo decide Marko.
 
+## Fase D — Etapa 3: trapecio, círculo y Froude
+
+Plan aprobado por Marko (2026-12-24), un PR por paso con base `main`; lo nuevo da el caudal en mL/s.
+
+- [x] W1. `caudal_trapecio` y `calcular_caudal_trapecio` (`EsCaudalTrapecio`, cláusulas `valor` y `fuera`); teorema de control `trapecio-z0-rectangular` (con z = 0, mL/s ÷ 1000 = caudal rectangular). Modelo `pruebas/modelo_secciones.py` en harness-guard. Rama `proof/hidraulica-caudal-trapecio`.
+- [ ] W2. Tirante trapezoidal. - [ ] W3. Froude trapezoidal. - [ ] W4. Servidor trapezoidal.
+- [ ] W5. Caudal circular. - [ ] W6. Tirante y Froude circular. - [ ] W7. Servidor circular. - [ ] W8. Cierre y tabla para HCanales.
+
 ## Fase C — Integración MCP y CI
 
 - [x] Inspeccionar completo `.github/workflows/rattle-verify.yml` y enrutar el target por carpeta modificada: job `plan` + matriz con `harness/scripts/rattle_targets.py` (rama `harness/ci-por-carpeta`; autoprueba 11/11, actionlint ✅). El guardrail anti-axiomas ahora cubre también `json_rt/`.
