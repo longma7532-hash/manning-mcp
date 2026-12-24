@@ -9,10 +9,18 @@ from RattleGenerated.Prelude use
 from std.Path use ap, subst, sym, ◌∙◌
 pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
 from Rattle.hidraulica.specs use
+    EsCaudalCirculo, EsCirculo, distancia,
     EsCaudalTrapecio, EsLado, area_trapecio, perimetro_trapecio, radio2_trapecio,
     EnRango, EnRangoCanal, EsCaudal, EsRaizCuadrada, EsRaizCubica, EsTiranteNormal,
     area, perimetro, radio2_e6
 from Rattle.hidraulica.crate.needs use
+    tirante_circulo-returns-then-caudal_circulo-caudal_mls-goal,
+    tirante_circulo-loop-bajo-init-goal,
+    tirante_circulo-loop-bajo-preserved-goal,
+    calcular_froude_circulo-prove-goal,
+    calcular_froude_circulo-overflow_mul-num-3-goal,
+    calcular_froude_circulo-overflow_mul-num-4-goal,
+    calcular_froude_circulo-prove-2-goal,
     seccion_circulo-prove-goal,
     seccion_circulo-prove-2-goal,
     seccion_circulo-prove-3-goal,
@@ -600,3 +608,161 @@ caudal_circulo-cast-result known =
   let qd : X / D * D ≤ X = div-mul-le_self X D in
   let q50 : (X / D) * 50000000000 ≤ (X / D) * D = mul-le-mul_left (X / D) den in
   grind (known.q.is, qd, q50, acs)
+
+-- ---------------------------------------------------------------------------
+-- Etapa 3, W6: tirante y Froude del tubo circular.
+-- ---------------------------------------------------------------------------
+
+-- Una sola suma de franjas por tirante, por inducción en el tirante.
+pub circulo-unique : (d y a p t a' p' t' : ℕ)
+    → EsCirculo d y a p t → EsCirculo d y a' p' t' → (a ≡ a') × (p ≡ p') × (t ≡ t')
+circulo-unique d zero a p t a' p' t' (ha, hp, ht) (ha', hp', ht') =
+  (omega (ha, ha'), omega (hp, hp'), omega (ht, ht'))
+circulo-unique d (suc k) a p t a' p' t'
+    (a0, p0, t0, w, l, h, hw, ht, hl, ha, hp) (a0', p0', t0', w', l', h', hw', ht', hl', ha', hp') =
+  let prev = circulo-unique d k a0 p0 t0 a0' p0' t0' h h' in
+  let ew : w ≡ w' = sqrt-unique ((2 * k + 1) * (2 * d - (2 * k + 1)) * 1000000) w w' hw hw' in
+  let et : t ≡ t' = sqrt-unique (4 * (k + 1) * (d - (k + 1)) * 1000000) t t' ht ht' in
+  let hl1 : EsRaizCuadrada (4000000 + distancia t t0' * distancia t t0') l' =
+    subst (λ v. EsRaizCuadrada (4000000 + distancia v t0' * distancia v t0') l') (sym et) hl' in
+  let hl2 : EsRaizCuadrada (4000000 + distancia t t0 * distancia t t0) l' =
+    subst (λ v. EsRaizCuadrada (4000000 + distancia t v * distancia t v) l') (sym prev.2) hl1 in
+  let el : l ≡ l' = sqrt-unique (4000000 + distancia t t0 * distancia t t0) l l' hl hl2 in
+  (grind (ha, ha', prev.0, ew), grind (hp, hp', prev.1, el), et)
+
+-- Un solo caudal por tirante.
+pub caudal-circulo-unique : (d y s n q q' : ℕ)
+    → EsCaudalCirculo d y s n q → EsCaudalCirculo d y s n q' → q ≡ q'
+caudal-circulo-unique d y s n q q' (a, p, t, h, (c, r, hc, hr, hq)) (a', p', t', h', (c', r', hc', hr', hq')) =
+  let u = circulo-unique d y a p t a' p' t' h h' in
+  let hc1 : EsRaizCubica ((a * a * 1000000) / (p' * p')) c' =
+    subst (λ v. EsRaizCubica ((v * v * 1000000) / (p' * p')) c') (sym u.0) hc' in
+  let hc2 : EsRaizCubica ((a * a * 1000000) / (p * p)) c' =
+    subst (λ v. EsRaizCubica ((a * a * 1000000) / (v * v)) c') (sym u.1) hc1 in
+  let ec : c ≡ c' = cbrt-unique ((a * a * 1000000) / (p * p)) c c' hc hc2 in
+  let er : r ≡ r' = sqrt-unique (s * 1000000) r r' hr hr' in
+  grind (hq, hq', u.0, ec, er)
+
+-- Sin tirante no hay caudal.
+pub caudal-circulo-zero : (d s n q : ℕ) → EsCaudalCirculo d 0 s n q → q ≡ 0
+caudal-circulo-zero d s n q (a, p, t, (ha, hp, ht), (c, r, hc, hr, hq)) = grind (hq, ha)
+
+pub tirante_circulo-returns-then-caudal_circulo-caudal_mls {𝓁} : tirante_circulo-returns-then-caudal_circulo-caudal_mls-goal {𝓁}
+tirante_circulo-returns-then-caudal_circulo-caudal_mls known q hq =
+  let d = known.args.diametro_mm in
+  let s = known.args.pendiente_ppm in
+  let n = known.args.n_diezmil in
+  let tope-q : EsCaudalCirculo d (93 * d / 100) s n known.caudal_circulo.result =
+    subst (λ v. EsCaudalCirculo d v s n known.caudal_circulo.result) known.tope.is known.caudal_circulo.ensures.value in
+  let eq : q ≡ known.caudal_circulo.result =
+    caudal-circulo-unique d (93 * d / 100) s n q known.caudal_circulo.result hq tope-q in
+  omega (eq, known.if-caudal_circulo-caudal_mls.is)
+
+pub tirante_circulo-loop-bajo-init {𝓁} : tirante_circulo-loop-bajo-init-goal {𝓁}
+tirante_circulo-loop-bajo-init known =
+  let d = known.args.diametro_mm in
+  let s = known.args.pendiente_ppm in
+  let n = known.args.n_diezmil in
+  ( (λ q hq.
+      let hz : q ≡ 0 = caudal-circulo-zero d s n q hq in
+      omega (hz, known.requires.1))
+  , (λ q hq.
+      let eq : q ≡ known.caudal_circulo.result =
+        caudal-circulo-unique d known.tope.result s n q known.caudal_circulo.result hq known.caudal_circulo.ensures.value in
+      omega (eq, known.if-caudal_circulo-caudal_mls.is))
+  , omega (known.tope.is, known.requires.0.0)
+  , omega (known.tope.is) )
+
+pub tirante_circulo-loop-bajo-preserved {𝓁} : tirante_circulo-loop-bajo-preserved-goal {𝓁}
+tirante_circulo-loop-bajo-preserved known =
+  let inv = known.loop-bajo.invariant in
+  let d = known.args.diametro_mm in
+  let s = known.args.pendiente_ppm in
+  let n = known.args.n_diezmil in
+  elim known.if-caudal_circulo-caudal_mls-2.branch
+    [ inl way ↦
+        ( (λ q hq.
+            let eq : q ≡ known.caudal_circulo-2.result =
+              caudal-circulo-unique d known.medio.result s n q known.caudal_circulo-2.result
+                (subst (λ v. EsCaudalCirculo d v s n q) way.bajo-is hq) known.caudal_circulo-2.ensures.value in
+            omega (eq, way.if-caudal_circulo-caudal_mls-2.is))
+        , (λ q hq. inv.1 q (subst (λ v. EsCaudalCirculo d v s n q) way.alto-is hq))
+        , omega (way.bajo-is, way.alto-is, known.loop-bajo-test.is, known.medio.is)
+        , omega (way.alto-is, inv.3) )
+    | inr way ↦
+        ( (λ q hq. inv.0 q (subst (λ v. EsCaudalCirculo d v s n q) way.bajo-is hq))
+        , (λ q hq.
+            let eq : q ≡ known.caudal_circulo-2.result =
+              caudal-circulo-unique d known.medio.result s n q known.caudal_circulo-2.result
+                (subst (λ v. EsCaudalCirculo d v s n q) way.alto-is hq) known.caudal_circulo-2.ensures.value in
+            omega (eq, way.if-caudal_circulo-caudal_mls-2.is))
+        , omega (way.bajo-is, way.alto-is, known.loop-bajo-test.is, known.medio.is)
+        , omega (way.alto-is, known.loop-bajo-test.is, known.medio.is, inv.3) ) ]
+
+-- R ≤ D/2 también aquí (el tirante es al menos 1 mm).
+pub calcular_froude_circulo-prove {𝓁} : calcular_froude_circulo-prove-goal {𝓁}
+calcular_froude_circulo-prove known =
+  let rango = known.tubo_en_rango.ensures.value.0 known.if-not-tubo_en_rango.is in
+  let sec = known.seccion_circulo-sec.ensures.value in
+  let d = known.args.diametro_mm in
+  let y = known.args.tirante_mm in
+  let A = known.a.result in
+  let P = known.p.result in
+  let ha : A ≤ 1000 * d * y = grind (sec.2, known.a.is) in
+  let hp : 2000 * y ≤ P = grind (sec.3, known.p.is) in
+  let dy : d * (2000 * y) ≤ d * P = mul-le-mul_left d hp in
+  let dos : 2 * A ≤ d * P = grind (ha, dy) in
+  let cuad : (2 * A) * (2 * A) ≤ (d * P) * (d * P) = sq-mono (2 * A) (d * P) dos in
+  let dd : d * d ≤ 100000000 = sq-mono d 10000 rango.1 in
+  let ddp : (d * d) * (P * P) ≤ 100000000 * (P * P) = mul-le-mul_right (P * P) dd in
+  let num : (A * A) * 1000000 ≤ (P * P) * 25000000000000 = grind (cuad, ddp) in
+  grind (known.radio2_e6.is, div-le_of_le-mul (P * P) num)
+
+pub calcular_froude_circulo-overflow_mul-num-3 {𝓁} : calcular_froude_circulo-overflow_mul-num-3-goal {𝓁}
+calcular_froude_circulo-overflow_mul-num-3 known =
+  let rango = known.tubo_en_rango.ensures.value.0 known.if-not-tubo_en_rango.is in
+  let hc : known.raiz_cubica.result ≤ 46416 =
+    cbrt-bound known.radio2_e6.result known.raiz_cubica.result (omega known.prove) known.raiz_cubica.ensures.value in
+  let hs : known.raiz_cuadrada.result ≤ 447214 =
+    sqrt-bound known.args.pendiente_ppm known.raiz_cuadrada.result rango.3 known.raiz_cuadrada.ensures.value in
+  grind (cr2-cota known.raiz_cubica.result known.raiz_cuadrada.result hc hs, known.c.is, known.s.is)
+
+pub calcular_froude_circulo-overflow_mul-num-4 {𝓁} : calcular_froude_circulo-overflow_mul-num-4-goal {𝓁}
+calcular_froude_circulo-overflow_mul-num-4 known =
+  let rango = known.tubo_en_rango.ensures.value.0 known.if-not-tubo_en_rango.is in
+  let sec = known.seccion_circulo-sec.ensures.value in
+  let hc : known.raiz_cubica.result ≤ 46416 =
+    cbrt-bound known.radio2_e6.result known.raiz_cubica.result (omega known.prove) known.raiz_cubica.ensures.value in
+  let hs : known.raiz_cuadrada.result ≤ 447214 =
+    sqrt-bound known.args.pendiente_ppm known.raiz_cuadrada.result rango.3 known.raiz_cuadrada.ensures.value in
+  let cs : known.c.result * known.c.result * known.s.result * known.s.result ≤ 46416 * 46416 * 447214 * 447214 =
+    grind (cr2-cota known.raiz_cubica.result known.raiz_cuadrada.result hc hs, known.c.is, known.s.is) in
+  let t : known.ancho.result ≤ 10000000 = grind (sec.5, known.ancho.is, rango.1) in
+  grind (mul-le-mul cs t)
+
+-- El cociente cabe en u64: T ≤ 10⁷ y A ≥ 1000, así que queda por debajo de 1.8·10¹⁷.
+pub calcular_froude_circulo-prove-2 {𝓁} : calcular_froude_circulo-prove-2-goal {𝓁}
+calcular_froude_circulo-prove-2 known =
+  let rango = known.tubo_en_rango.ensures.value.0 known.if-not-tubo_en_rango.is in
+  let sec = known.seccion_circulo-sec.ensures.value in
+  let hc : known.raiz_cubica.result ≤ 46416 =
+    cbrt-bound known.radio2_e6.result known.raiz_cubica.result (omega known.prove) known.raiz_cubica.ensures.value in
+  let hs : known.raiz_cuadrada.result ≤ 447214 =
+    sqrt-bound known.args.pendiente_ppm known.raiz_cuadrada.result rango.3 known.raiz_cuadrada.ensures.value in
+  let K = 46416 * 46416 * 447214 * 447214 in
+  let CS = known.c.result * known.c.result * known.s.result * known.s.result in
+  let cs : CS ≤ K = grind (cr2-cota known.raiz_cubica.result known.raiz_cuadrada.result hc hs, known.c.is, known.s.is) in
+  let t : known.ancho.result ≤ 10000000 = grind (sec.5, known.ancho.is, rango.1) in
+  let num-le : known.num.result ≤ K * 10000000 = grind (known.num.is, mul-le-mul cs t) in
+  let A = known.a.result in
+  let a-ge : 1000 ≤ A = grind (sec.1, known.a.is, known.if-tirante_mm-lt1.is) in
+  let N = known.num.result in
+  let D = known.den.result in
+  let q = N / D in
+  let nn : 2500 ≤ known.args.n_diezmil * known.args.n_diezmil = grind (mul-le-mul rango.4 rango.4) in
+  let nn2 : 24525000 ≤ 9810 * known.args.n_diezmil * known.args.n_diezmil = grind (nn) in
+  let den-ge : 24525000 * A ≤ D = grind (known.den.is, mul-le-mul_right A nn2) in
+  let qd : q * D ≤ N = div-mul-le_self N D in
+  let q-den : q * (24525000 * A) ≤ q * D = mul-le-mul_left q den-ge in
+  let q-a : q * (24525000 * 1000) ≤ q * (24525000 * A) = mul-le-mul_left q (grind (a-ge)) in
+  grind (known.f2.is, qd, q-den, q-a, num-le)

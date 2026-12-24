@@ -7,6 +7,8 @@ W1: caudal trapezoidal en mL/s, igual que `caudal_trapecio` en Rattle.
   - mide el máximo de cada intermedio, para las cotas de u64 y u128.
 W2 y W3: tirante y Froude del trapecio.
 W5: caudal del tubo circular por franjas de 1 mm, igual que `caudal_circulo`.
+W6: tirante (hasta el 93 % de D) y Froude del tubo, igual que `tirante_circulo` y
+  `calcular_froude_circulo`.
   Rattle demuestra que el código cumple la suma de franjas; aquí se MIDE cuánto se
   parece al círculo real (Manning flotante con el ángulo central).
 
@@ -158,6 +160,48 @@ def caudal_circulo_flotante(d, y, s, n):
     return 1e6 * a * (a / p) ** (2 / 3) * math.sqrt(sm) / nm
 
 
+def tirante_circulo(d, s, n, t, filas):
+    """Menor tirante (mm) cuyo caudal llega a t, por bisección hasta el 93 % de D; None si no llega."""
+    tope = 93 * d // 100
+
+    def q(y):
+        return caudal_circulo_de(filas[y][0], filas[y][1], y, s, n)
+
+    if q(tope) < t:
+        return None
+    bajo, alto = 0, tope
+    while bajo + 1 < alto:
+        medio = bajo + (alto - bajo) // 2
+        if q(medio) < t:
+            bajo = medio
+        else:
+            alto = medio
+    return alto
+
+
+def froude_circulo(d, y, s, n, filas):
+    """Froude en milésimas, igual que `calcular_froude_circulo` (1 <= y < d)."""
+    a, p, t = filas[y]
+    radio2 = (a * a * 1_000_000) // (p * p)
+    c = raiz_cubica(radio2)
+    r = raiz_cuadrada(s * 1_000_000)
+    num = c * c * r * r * t
+    f2 = num // (9810 * n * n * a)
+    anotar("circ froude num", num)
+    anotar("circ froude f2", f2)
+    return raiz_cuadrada(f2)
+
+
+def froude_circulo_flotante(d, y, s, n):
+    dm, ym, sm, nm = d / 1000, y / 1000, s / 1e6, n / 1e4
+    th = 2 * math.acos(1 - 2 * ym / dm)
+    a = dm * dm / 8 * (th - math.sin(th))
+    p = dm * th / 2
+    t = dm * math.sin(th / 2)
+    v = (a / p) ** (2 / 3) * math.sqrt(sm) / nm
+    return v / math.sqrt(9.81 * a / t)
+
+
 def main():
     fallos = 0
     random.seed(23)
@@ -290,6 +334,57 @@ def main():
     if peor_todo > 0.005:
         fallos += 1
         print(f"FALLA: error del círculo {peor_todo:.4%} > 0.5 %")
+    # 7. Tirante circular: contrato EsTiranteCirculo en casos al azar.
+    casos_tc = sin_sol_c = 0
+    for d, filas in tablas.items():
+        for _ in range(300):
+            s_ = random.randint(1, 200000)
+            n_ = random.randint(50, 500)
+            t = random.choice([1, random.randint(1, 10**5), random.randint(1, 10**8), random.randint(1, 2 * 10**10)])
+            y = tirante_circulo(d, s_, n_, t, filas)
+            tope = 93 * d // 100
+            casos_tc += 1
+
+            def qc(yy):
+                return caudal_circulo_de(filas[yy][0], filas[yy][1], yy, s_, n_)
+
+            if y is None:
+                sin_sol_c += 1
+                ok = qc(tope) < t
+            else:
+                ok = 1 <= y <= tope and qc(y) >= t and qc(y - 1) < t
+            if not ok:
+                fallos += 1
+                if fallos <= 5:
+                    print(f"FALLA tirante circular: d={d} s={s_} n={n_} t={t} -> {y}")
+
+    # 8. Froude circular: cotas en los extremos y error frente a flotante (Froude >= 0.1).
+    for d in (100, 10000):
+        for y in (1, d // 2, d - 1):
+            for s_ in (1, 200000):
+                for n_ in (50, 500):
+                    froude_circulo(d, y, s_, n_, tablas[d])
+    if maximos["circ froude num"] >= U128 or maximos["circ froude f2"] >= U64:
+        fallos += 1
+        print("FALLA: un intermedio del Froude circular no cabe")
+    peor_fc = 0.0
+    casos_fc = 0
+    for d, filas in tablas.items():
+        for _ in range(400):
+            y = random.randint(max(1, d * 5 // 100), 93 * d // 100)
+            s_ = random.randint(10, 200000)
+            n_ = random.randint(80, 500)
+            exacto = froude_circulo_flotante(d, y, s_, n_) * 1000
+            if exacto < 100:
+                continue
+            casos_fc += 1
+            peor_fc = max(peor_fc, abs(froude_circulo(d, y, s_, n_, filas) - exacto) / exacto)
+    if peor_fc > 0.02:
+        fallos += 1
+        print(f"FALLA: error del Froude circular {peor_fc:.4%} > 2 %")
+    print(f"Tirante circular: {casos_tc} casos cumplen EsTiranteCirculo ({sin_sol_c} sin solución)")
+    print(f"Froude circular: error máximo frente a flotante {peor_fc:.4%} en {casos_fc} casos "
+          f"(y de 5 % a 93 % de D, Froude >= 0.1)")
     print(f"Círculo: error máximo frente al círculo real {peor_todo:.4%} en {casos_c} casos "
           f"(y >= 5 % de D, Q >= 1 L/s); por diámetro: "
           + ", ".join(f"D={d}: {e:.3%}" for d, e in sorted(peor_c.items())))

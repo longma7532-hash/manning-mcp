@@ -44,7 +44,8 @@ manning-mcp/
 - `caudal_rectangular` devuelve exactamente `⌊A·c·s / (10⁹·n)⌋` en L/s, con `c = ⌊∛(R²·10⁶)⌋` y `s = ⌊√(S·10⁶)⌋`. Además está probado que no desborda.
 - `tirante_normal` devuelve el **menor** tirante en mm con `Q(y) ≥ objetivo` y `Q(y−1) < objetivo`. La prueba no necesita que Q crezca con y: basta la invariante de la bisección.
 - `calcular_caudal` y `calcular_tirante` son las versiones sin precondición: revisan rangos y devuelven `None` si algo está fuera.
-- `caudal_circulo` (Etapa 3) suma el tubo en franjas horizontales de 1 mm, sin π ni arcocoseno. Lo demostrado es que el código cumple esa suma de franjas (`EsCirculo`) y que no desborda; cuánto se parece al círculo real se **mide** con `pruebas/modelo_secciones.py`: con tirante desde el 5 % del diámetro y Q ≥ 1 L/s, el peor error contra Manning flotante es 0.26 % (0.09 % desde D = 300 mm).
+- `caudal_circulo` (Etapa 3) suma el tubo en franjas horizontales de 1 mm, sin π ni arcocoseno. Lo demostrado es que el código cumple esa suma de franjas (`EsCirculo`) y que no desborda; cuánto se parece al círculo real se **mide** con `pruebas/modelo_secciones.py`: con tirante desde el 5 % del diámetro y Q ≥ 1 L/s, el error medido contra Manning flotante es de cerca de 0.3 % como máximo (0.09 % desde D = 300 mm).
+- `tirante_circulo` busca el menor tirante que da el caudal pedido solo hasta el 93 % del diámetro (más arriba el tubo casi se llena y el caudal deja de crecer), y `calcular_froude_circulo` da el Froude con el espejo de la suma de franjas; con el tubo lleno no hay Froude. Medido contra el círculo real, con tirante del 5 % al 93 % del diámetro, el error del Froude es de cerca de 0.9 % como máximo.
 
 **`servidor`**: Rattle prueba que no tiene comportamiento indefinido, pero no que el JSON se interprete bien. Para compensar: la anidación está limitada a 32 niveles (un desborde de pila mataría el proceso) y no entra ningún float.
 
