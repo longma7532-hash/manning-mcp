@@ -397,7 +397,8 @@ pub fn calcular_tirante_circulo(diametro_mm: u64, pendiente_ppm: u64, n_diezmil:
 pub fn calcular_froude_circulo(diametro_mm: u64, tirante_mm: u64, pendiente_ppm: u64, n_diezmil: u64) -> Option<u64>
     ensures valor {
         (f : ℕ) → result ≡ Some f
-        → specs.EsFroudeCirculo diametro_mm tirante_mm pendiente_ppm n_diezmil f
+        → (1 ≤ tirante_mm) × (tirante_mm < diametro_mm)
+        × specs.EsFroudeCirculo diametro_mm tirante_mm pendiente_ppm n_diezmil f
     }
     ensures fuera {
         result ≡ None

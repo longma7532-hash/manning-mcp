@@ -12,7 +12,7 @@
 - **W2 fusionado (PR #17):** `tirante_trapecio` da el menor tirante cuyo caudal llega al objetivo, o `None` si ni con 10 m se llega.
 - **W3 fusionado (PR #18):** `froude` da el número de Froude en milésimas a partir del área, el espejo de agua y el radio; `calcular_froude_trapecio` lo aplica al trapecio.
 - **W4 fusionado (PR #19):** el servidor ofrece `caudal_canal_trapezoidal` y `tirante_normal_trapezoidal`, con Froude y régimen; 37 respuestas en `pruebas/`, las 8 nuevas calculadas aparte con `modelo_secciones.py`.
-- **W5 fusionado (PR #20):** `caudal_circulo` da el caudal de un tubo de 100 mm a 10 m, sumando franjas de 1 mm; probado contra la suma de franjas. Frente al círculo real se mide: 0.26 % de error máximo.
+- **W5 fusionado (PR #20):** `caudal_circulo` da el caudal de un tubo de 100 mm a 10 m, sumando franjas de 1 mm; probado contra la suma de franjas. Frente al círculo real, el error medido es de cerca de 0.3 % como máximo.
 - **W6 en la rama `proof/hidraulica-tirante-circulo`:** `tirante_circulo` (hasta el 93 % del diámetro) y `calcular_froude_circulo`, probados; el Froude difiere a lo más 0.86 % del círculo real.
 - **Siguiente:** W7 (herramientas del tubo en el servidor) en `harness/BACKLOG.md`, cuando W6 esté en `main`.
 

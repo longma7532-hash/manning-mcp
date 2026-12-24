@@ -97,6 +97,12 @@ Cada lección (`L-XXX`) nace de un hecho real del repositorio (commit, log o run
 - **Acción:** Una rama a la vez, creada desde `origin/main` recién traído. Antes de cada push, `git merge-base --all origin/main HEAD` debe dar un solo commit. PROGRESO, BACKLOG, METRICS y LESSONS se tocan desde una sola rama a la vez.
 - **¿Promover?:** No (1ª vez).
 
+### L-018 — `valor` debe decir también cuándo se permite `Some`
+- **Contexto:** W6 (PR #21), `calcular_froude_circulo` en `hidraulica/src/lib.rt`.
+- **Hallazgo:** al cambiar `tirante_mm >= diametro_mm` por `>` a propósito, `.dev` pasó: con el tubo lleno el código daba `Some(0)`, que cumple `EsFroudeCirculo`, y `fuera` solo habla de `None`.
+- **Acción:** si un caso debe dar `None`, pon su condición dentro de `valor` (aquí `(1 ≤ tirante_mm) × (tirante_mm < diametro_mm)`), y prueba el error `>=` → `>` en cada límite.
+- **¿Promover?:** No (1ª vez).
+
 ---
 
 ## Plantilla para nuevas lecciones
