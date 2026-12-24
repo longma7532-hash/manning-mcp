@@ -82,12 +82,21 @@ jobs:
           RATTLE_BUILD_URL: ${{ vars.RATTLE_BUILD_URL || secrets.RATTLE_BUILD_URL }}
           RATTLE_BUILD_SHA256: ${{ vars.RATTLE_BUILD_SHA256 || secrets.RATTLE_BUILD_SHA256 || '05c736b843a8db2713e532f3c047bb35ba4d3f7d05e24341dc5c36dc4b74af8d' }}
         run: |
-          git clone --depth 1 https://github.com/anthropics/rattle.git ../rattle
-          git -C ../rattle fetch --depth 1 origin 3237c14 && git -C ../rattle checkout 3237c14
-          sudo curl -sSfL -o /usr/local/bin/bazel \
+          # Un corte de red no debe tumbar el run: 5 intentos por descarga (L-015).
+          reintentar() {
+            local n
+            for n in 1 2 3 4; do "$@" && return 0; echo "Intento $n falló: $*" >&2; sleep $((n * 5)); done
+            "$@"
+          }
+          # SHA completo: GitHub no acepta el corto en `fetch`, y sin él se usaría la última versión.
+          RATTLE_SHA=3237c1496bb7566637d2bacf51c67d8c984d4e56
+          git init -q ../rattle
+          reintentar git -C ../rattle fetch -q --depth 1 https://github.com/anthropics/rattle.git "$RATTLE_SHA"
+          git -C ../rattle checkout -q "$RATTLE_SHA"
+          reintentar sudo curl -sSfL -o /usr/local/bin/bazel \
             https://github.com/bazelbuild/bazelisk/releases/latest/download/bazelisk-linux-amd64
           sudo chmod +x /usr/local/bin/bazel
-          curl -sSfL "$RATTLE_BUILD_URL" -o /tmp/build-rattle.tar.zst
+          reintentar curl -sSfL "$RATTLE_BUILD_URL" -o /tmp/build-rattle.tar.zst
           echo "$RATTLE_BUILD_SHA256  /tmp/build-rattle.tar.zst" | sha256sum -c -
           mkdir -p /tmp/rattle-pkg ../rattle/rattle/build
           tar --use-compress-program=zstd -xf /tmp/build-rattle.tar.zst -C /tmp/rattle-pkg
