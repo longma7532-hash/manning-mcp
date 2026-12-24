@@ -35,3 +35,5 @@ Registro factual de compuertas ejecutadas. Permite comprobar si cada mejora al h
 | 2026-12-23 | `proof/json-rt-esnumerojson-spec` | `//json_rt:json_rt` (G2) | `51465695250` | `35.8 s` | 23 | 47 | 0 | ✅ PASS | B1: `EsNumeroJson` tipa; caché completa |
 | 2026-12-23 | `proof/json-rt-esnumerojson-ida` | `//json_rt:json_rt.dev` (G1, local) | — | `2.6 s` | — | — | 0 | ✅ PASS | B2: `result ≡ true → EsNumeroJson`; 6 errores puestos a propósito en el código, los 6 rechazados |
 | 2026-12-23 | `proof/json-rt-esnumerojson-equiv` | `//json_rt:json_rt.dev` (G1, local) | — | `1.8 s` | — | — | 0 | ✅ PASS | B3: `↔` completo; 11 errores puestos a propósito en el código, los 11 rechazados |
+| 2026-12-24 | `proof/json-rt-escalar` | `//json_rt:json_rt.dev` (G1, local) | — | `2.5 s` | — | — | 0 | ✅ PASS | B4a: `escalar` con `valor` y `rechazo`; 9 errores puestos a propósito en el código, los 9 rechazados |
+| 2026-12-24 | `proof/json-rt-escalar` | `//json_rt:json_rt` (G2, local) | — | `5 min 55 s` | — | — | 0 | ✅ PASS | B4a: build completo en local, sin caché previa |

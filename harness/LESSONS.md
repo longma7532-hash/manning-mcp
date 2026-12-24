@@ -91,6 +91,12 @@ Cada lección (`L-XXX`) nace de un hecho real del repositorio (commit, log o run
 - **Acción:** Iterar `.dev` en local y usar CI para el veredicto. Partir una propiedad con existencias en un `prove!` por etapa. Al cerrar, romper el código a propósito y comprobar que la prueba lo rechaza.
 - **¿Promover?:** No (1ª vez).
 
+### L-017 — Una rama a la vez, con una sola base común con `main`
+- **Contexto:** PR #4 y #5 se fusionaron en ramas apiladas, no en `main`, y hubo que llevarlos con el PR #6; B4a (`proof/json-rt-escalar`) se hizo ya con la regla.
+- **Hallazgo:** Un PR cuya base es otra rama abierta se fusiona allí y no llega a `main`. Con una rama nueva desde `main` actualizado, `git merge-base --all origin/main HEAD` da un solo commit y el PR muestra solo su cambio.
+- **Acción:** Una rama a la vez, creada desde `origin/main` recién traído. Antes de cada push, `git merge-base --all origin/main HEAD` debe dar un solo commit. PROGRESO, BACKLOG, METRICS y LESSONS se tocan desde una sola rama a la vez.
+- **¿Promover?:** No (1ª vez).
+
 ---
 
 ## Plantilla para nuevas lecciones

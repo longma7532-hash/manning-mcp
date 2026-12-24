@@ -1,0 +1,211 @@
+-- Lemas de `escalar`: aritmética del redondeo y valor de una lista de cifras.
+
+from RattleGenerated.Prelude use List, [], drop, length, take, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌∷◌, ◌≡◌, ◌≤◌
+from native.Nat use div-eq_of_lt-le, mul-le-mul_right, mul-lt-mul_of_pos_right, one-le-pow, pow-add, pow-suc
+from native.List use get_elem?, length-append, length-drop, length-take_of_le, take-append-drop
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, drop_next, take_next
+from RattleGenerated.Prelude use Option, Some
+from std.List use ◌++◌
+from std.Path use refl, sym, ap, subst, ◌∙◌
+from Rattle.json_rt.specs use Digitos, EsCifra, EsCifraOpt, EsCifraEn, EsDecimal, Escalado, Redondeo, ValorCifras
+from native.List use take-take
+from native.Nat use le-div_iff_mul-le, mul-le-mul
+from std.Logic use inl, inr, ◌⊎◌
+from Prim.Native.Nat use suc, zero
+
+-- Si el redondeo no corta cifras, es exacto: (2·N·(M·T) + M) / (2·M) = N·T.
+pub redondeo-exacto : (N T M : ℕ) → 0 < M → (2 * N * (M * T) + M) / (2 * M) ≡ N * T
+redondeo-exacto N T M h = div-eq_of_lt-le (2 * M) grind grind
+
+-- Si corta, decide la primera cifra cortada s: con s ≥ 5 sube uno.
+pub redondeo-sube : (A s R P Q : ℕ) → 0 < P → 0 < Q → R < P → s ≤ 9 → 5 ≤ s
+    → (2 * (A * 10 * P + s * P + R) * Q + Q * (10 * P)) / (2 * (Q * (10 * P))) ≡ A + 1
+redondeo-sube A s R P Q hp hq hr h9 h5 =
+  let bajo : 5 * (P * Q) ≤ s * (P * Q) = mul-le-mul_right (P * Q) h5 in
+  let alto : s * (P * Q) ≤ 9 * (P * Q) = mul-le-mul_right (P * Q) h9 in
+  let resto : R * Q < P * Q = mul-lt-mul_of_pos_right hr hq in
+  div-eq_of_lt-le (2 * (Q * (10 * P))) grind grind
+
+pub redondeo-queda : (A s R P Q : ℕ) → 0 < P → 0 < Q → R < P → s < 5
+    → (2 * (A * 10 * P + s * P + R) * Q + Q * (10 * P)) / (2 * (Q * (10 * P))) ≡ A
+redondeo-queda A s R P Q hp hq hr h4 =
+  let alto : s * (P * Q) ≤ 4 * (P * Q) = mul-le-mul_right (P * Q) (omega h4) in
+  let resto : R * Q < P * Q = mul-lt-mul_of_pos_right hr hq in
+  div-eq_of_lt-le (2 * (Q * (10 * P))) grind grind
+
+-- Leer cifras de dos tramos seguidos es leer el primero y seguir con el segundo.
+pub valor-append : (v : ℕ) (xs ys : List ℕ) → ValorCifras v (xs ++ ys) ≡ ValorCifras (ValorCifras v xs) ys
+valor-append v [] ys = refl
+valor-append v (x ∷ xs) ys = valor-append (v * 10 + (x - 48)) xs ys
+
+-- Una cifra más al final multiplica por 10 y suma la cifra.
+pub valor-snoc : (v x : ℕ) (xs : List ℕ) → ValorCifras v (xs ++ [ x ]) ≡ ValorCifras v xs * 10 + (x - 48)
+valor-snoc v x xs = valor-append v xs [ x ]
+
+-- Lo ya leído queda desplazado tantas cifras como quedan por leer.
+pub valor-split : (v : ℕ) (ys : List ℕ) → ValorCifras v ys ≡ v * 10 ^ length ys + ValorCifras 0 ys
+valor-split v [] = grind
+valor-split v (x ∷ xs) =
+  grind (valor-split (v * 10 + (x - 48)) xs, valor-split (0 * 10 + (x - 48)) xs, pow-suc 10 (length xs))
+
+pub pot10-pos : (k : ℕ) → 0 < 10 ^ k
+pot10-pos k = omega (one-le-pow k 10 omega)
+
+-- Fracción de m ≤ d cifras: el resultado es exacto, la fracción se rellena con ceros.
+pub escalado-corto : (E : ℕ) (f : List ℕ) (d : ℕ) → length f ≤ d
+    → Redondeo (ValorCifras E f) (length f) d ≡ E * 10 ^ d + ValorCifras 0 f * 10 ^ (d - length f)
+escalado-corto E f d h =
+  let suma : d ≡ length f + (d - length f) = omega in
+  let pot : 10 ^ d ≡ 10 ^ length f * 10 ^ (d - length f) =
+    ap (λ e. 10 ^ e) suma ∙ pow-add 10 (length f) (d - length f) in
+  let ex = redondeo-exacto (ValorCifras E f) (10 ^ (d - length f)) (10 ^ length f) (pot10-pos (length f)) in
+  grind (pot, ex, valor-split E f)
+
+-- Fracción de más de d cifras: se queda con d y la cifra x en la posición d decide.
+mod _ (E : ℕ) (f : List ℕ) (d x : ℕ) (corta : d < length f) (en_d : get_elem? f d ≡ Some x)
+    (cota : ValorCifras 0 (drop (d + 1) f) < 10 ^ length (drop (d + 1) f)) where
+
+  partes : f ≡ take d f ++ (x ∷ drop (d + 1) f)
+  partes = sym (take-append-drop d f) ∙ ap (λ resto. take d f ++ resto) (drop_next f d en_d)
+
+  largo : length f ≡ d + 1 + length (drop (d + 1) f)
+  largo = grind (length-drop (d + 1) f)
+
+  pot : 10 ^ length f ≡ 10 ^ d * (10 * 10 ^ length (drop (d + 1) f))
+  pot =
+    let e : length f ≡ d + (length (drop (d + 1) f) + 1) = grind largo in
+    ap (λ k. 10 ^ k) e ∙ grind (pow-add 10 d (length (drop (d + 1) f) + 1), pow-suc 10 (length (drop (d + 1) f)))
+
+  numerador : ValorCifras E f ≡ (E * 10 ^ d + ValorCifras 0 (take d f)) * 10 * 10 ^ length (drop (d + 1) f)
+      + (x - 48) * 10 ^ length (drop (d + 1) f) + ValorCifras 0 (drop (d + 1) f)
+  numerador =
+    let leer : ValorCifras E f ≡ ValorCifras (ValorCifras E (take d f)) (x ∷ drop (d + 1) f) =
+      ap (λ l. ValorCifras E l) partes ∙ valor-append E (take d f) (x ∷ drop (d + 1) f) in
+    let cabeza : ValorCifras E (take d f) ≡ E * 10 ^ d + ValorCifras 0 (take d f) =
+      grind (valor-split E (take d f), length-take_of_le d f (omega corta)) in
+    grind (leer, cabeza, valor-split (ValorCifras E (take d f) * 10 + (x - 48)) (drop (d + 1) f))
+
+  pub escalado-sube : x ≤ 57 → 5 ≤ x - 48
+      → Redondeo (ValorCifras E f) (length f) d ≡ E * 10 ^ d + ValorCifras 0 (take d f) + 1
+  escalado-sube h9 h5 =
+    let r = redondeo-sube (E * 10 ^ d + ValorCifras 0 (take d f)) (x - 48) (ValorCifras 0 (drop (d + 1) f))
+      (10 ^ length (drop (d + 1) f)) (10 ^ d) (pot10-pos _) (pot10-pos d) cota (omega h9) h5 in
+    grind (r, pot, numerador)
+
+  pub escalado-queda : x - 48 < 5
+      → Redondeo (ValorCifras E f) (length f) d ≡ E * 10 ^ d + ValorCifras 0 (take d f)
+  escalado-queda h4 =
+    let r = redondeo-queda (E * 10 ^ d + ValorCifras 0 (take d f)) (x - 48) (ValorCifras 0 (drop (d + 1) f))
+      (10 ^ length (drop (d + 1) f)) (10 ^ d) (pot10-pos _) (pot10-pos d) cota h4 in
+    grind (r, pot, numerador)
+
+-- Cifras de 0 a 9: lo leído queda por debajo de 10 elevado al número de cifras.
+pub valor-cota : (v : ℕ) (ys : List ℕ) → ((k x : ℕ) → get_elem? ys k ≡ Some x → x ≤ 57)
+    → ValorCifras v ys < (v + 1) * 10 ^ length ys
+valor-cota v [] h = grind
+valor-cota v (x ∷ xs) h =
+  let hx : x ≤ 57 = h 0 x refl in
+  let ih = valor-cota (v * 10 + (x - 48)) xs (λ k y e. h (k + 1) y (grind e)) in
+  let paso : (v * 10 + (x - 48) + 1) * 10 ^ length xs ≤ (v + 1) * 10 * 10 ^ length xs =
+    mul-le-mul_right (10 ^ length xs) (omega hx) in
+  grind (ih, paso, pow-suc 10 (length xs))
+
+-- El byte k de `drop n l` es el byte n + k de l.
+pub at-drop : (l : List ℕ) (n k : ℕ) → get_elem? (drop n l) k ≡ get_elem? l (n + k)
+at-drop l zero k = grind
+at-drop [] (suc n) k = grind
+at-drop (x ∷ l) (suc n) k = grind (at-drop l n k)
+
+-- Si [0, i) son cifras, el punto (o el final) de cualquier lectura decimal está en i o después.
+pub corte-despues : (xs : List ℕ) (i q : ℕ) → Digitos xs 0 i → EsDecimal xs q → i ≤ q
+corte-despues xs i q di dq =
+  let casos : (i ≤ q) ⊎ (q < i) = omega in
+  elim casos [
+    inl bien ↦ bien
+  | inr mal ↦
+      let cifra : EsCifraEn xs q = di.2 q omega mal in
+      elim dq.1 [
+        inl fin ↦ absurd (omega (cifra.0, fin.0))
+      | inr punto ↦ absurd (grind (cifra.1, punto.0))
+      ]
+  ]
+
+-- Con [0, p) cifras y sin cifra en p, p es el único corte de una lectura decimal.
+pub corte-unico : (xs : List ℕ) (p q : ℕ) → Digitos xs 0 p → (EsCifraEn xs p → ⊥) → EsDecimal xs q → q ≡ p
+corte-unico xs p q dp para dq =
+  let antes : p ≤ q = corte-despues xs p q dp dq in
+  let casos : (q ≡ p) ⊎ (p < q) = omega in
+  elim casos [
+    inl igual ↦ igual
+  | inr mal ↦ absurd (para (dq.0.2 p omega mal))
+  ]
+
+-- Leer más cifras nunca baja el valor.
+pub valor-prefijo : (xs : List ℕ) (i q : ℕ) → i ≤ q → ValorCifras 0 (take i xs) ≤ ValorCifras 0 (take q xs)
+valor-prefijo xs i q h =
+  let corto : take i (take q xs) ≡ take i xs = grind (take-take i q xs) in
+  let junta : take i (take q xs) ++ drop i (take q xs) ≡ take q xs = take-append-drop i (take q xs) in
+  let leer : ValorCifras 0 (take q xs) ≡ ValorCifras (ValorCifras 0 (take i xs)) (drop i (take q xs)) =
+    sym (ap (λ l. ValorCifras 0 l) junta) ∙ valor-append 0 (take i (take q xs)) (drop i (take q xs))
+      ∙ ap (λ l. ValorCifras (ValorCifras 0 l) (drop i (take q xs))) corto in
+  let crece : ValorCifras 0 (take i xs) ≤ ValorCifras 0 (take i xs) * 10 ^ length (drop i (take q xs)) =
+    grind (pot10-pos (length (drop i (take q xs)))) in
+  grind (leer, crece, valor-split (ValorCifras 0 (take i xs)) (drop i (take q xs)))
+
+-- El resultado escalado no baja de la parte entera.
+pub escalado-cota-inf : (xs : List ℕ) (q d : ℕ) → ValorCifras 0 (take q xs) ≤ Escalado xs q d
+escalado-cota-inf xs q d =
+  let E = ValorCifras 0 (take q xs) in
+  let f = drop (q + 1) xs in
+  let N = ValorCifras E f in
+  let M = 10 ^ (length xs - (q + 1)) in
+  let largo : length f ≡ length xs - (q + 1) = length-drop (q + 1) xs in
+  let base : E * M ≤ N = grind (valor-split E f, largo) in
+  let crece : N ≤ N * 10 ^ d = grind (pot10-pos d) in
+  let pos : 0 < 2 * M = grind (pot10-pos (length xs - (q + 1))) in
+  (le-div_iff_mul-le pos).1 (grind (base, crece))
+
+-- ---- Pasos de los bucles de `escalar`.
+
+-- Una cifra más en el prefijo.
+pub valor-paso : (xs : List ℕ) (i x : ℕ) → get_elem? xs i ≡ Some x
+    → ValorCifras 0 (take (i + 1) xs) ≡ ValorCifras 0 (take i xs) * 10 + (x - 48)
+valor-paso xs i x en = ap (λ l. ValorCifras 0 l) (take_next xs i en) ∙ valor-snoc 0 x (take i xs)
+
+-- Una cifra más en la ventana [a, i) de la fracción.
+pub ventana-paso : (xs : List ℕ) (a i x : ℕ) → a ≤ i → get_elem? xs i ≡ Some x
+    → ValorCifras 0 (take (i + 1 - a) (drop a xs)) ≡ ValorCifras 0 (take (i - a) (drop a xs)) * 10 + (x - 48)
+ventana-paso xs a i x h en =
+  let indice : i + 1 - a ≡ (i - a) + 1 = omega in
+  let en_ventana : get_elem? (drop a xs) (i - a) ≡ Some x = at-drop xs a (i - a) ∙ grind (en, h) in
+  ap (λ k. ValorCifras 0 (take k (drop a xs))) indice ∙ valor-paso (drop a xs) (i - a) x en_ventana
+
+-- Un dígito más al final de un tramo de dígitos.
+pub digitos-paso : (xs : List ℕ) (a i x : ℕ) → Digitos xs a i → get_elem? xs i ≡ Some x → EsCifra x
+    → Digitos xs a (i + 1)
+digitos-paso xs a i x dig en cifra =
+  let dentro : i < length xs = at_bound xs i en in
+  ( omega dig.0, omega dentro
+  , λ k desde hasta.
+      let casos : (k < i) ⊎ (k ≡ i) = omega in
+      elim casos [
+        inl antes ↦ dig.2 k desde antes
+      | inr igual ↦
+          let en_k : get_elem? xs k ≡ Some x = grind (igual, en) in
+          (omega (igual, dentro), subst EsCifraOpt (sym en_k) cifra)
+      ])
+
+-- Lo que hay en un tramo de dígitos es un dígito.
+pub digito-en : (xs : List ℕ) (a j k y : ℕ) → Digitos xs a j → a ≤ k → k < j → get_elem? xs k ≡ Some y → EsCifra y
+digito-en xs a j k y dig desde hasta en = subst EsCifraOpt en (dig.2 k desde hasta).1
+
+-- Las cifras que siguen a la posición d de la fracción quedan por debajo de su potencia de 10.
+pub cota-resto : (xs : List ℕ) (a d : ℕ) → Digitos xs a (length xs)
+    → ValorCifras 0 (drop (d + 1) (drop a xs)) < 10 ^ length (drop (d + 1) (drop a xs))
+cota-resto xs a d dig =
+  let cifras : (k y : ℕ) → get_elem? (drop (d + 1) (drop a xs)) k ≡ Some y → y ≤ 57 =
+    λ k y en.
+      let en_xs : get_elem? xs (a + (d + 1 + k)) ≡ Some y =
+        sym (at-drop xs a (d + 1 + k)) ∙ sym (at-drop (drop a xs) (d + 1) k) ∙ en in
+      (digito-en xs a (length xs) (a + (d + 1 + k)) y dig omega (at_bound xs _ en_xs) en_xs).1 in
+  grind (valor-cota 0 (drop (d + 1) (drop a xs)) cifras)

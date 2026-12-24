@@ -79,3 +79,85 @@ pub fn numero_valido(b: &[u8]) -> bool
     }
     i == n
 }
+
+/// "1.25" con 3 decimales -> 1250: cifras sin signo ni exponente, con punto opcional,
+/// redondeadas a la mitad hacia arriba. `None` si el texto no es un decimal, si
+/// `decimales > 19` o si el resultado no cabe en `u64`.
+pub fn escalar(b: &[u8], decimales: u32) -> Option<u64>
+    ensures valor {
+        (r : ℕ) → result ≡ Some r
+        → (p : ℕ) × specs.EsDecimal b.now p × (r ≡ specs.Escalado b.now p decimales)
+    }
+    ensures rechazo {
+        result ≡ None → decimales ≤ 19
+        → (p : ℕ) → specs.EsDecimal b.now p → 2 ^ 64 ≤ specs.Escalado b.now p decimales
+    }
+{
+    if decimales > 19 {
+        return None;
+    }
+    let n = b.len();
+    let mut i: usize = 0;
+    let mut entero: u128 = 0;
+    'ent: while i < n && es_cifra(b[i]) {
+        if entero > 18446744073709551615 {
+            return None;
+        }
+        entero = entero * 10 + ((b[i] - 48) as u128);
+        i = i + 1;
+    }
+    if entero > 18446744073709551615 {
+        return None;
+    }
+    let p = i;
+    // [0, p) son cifras y en p no hay cifra: si `b` es un decimal, su punto (o su final) está en p.
+    prove! { specs.Digitos b.now 0 p × (entero ≡ specs.ValorCifras 0 (take p b.now)) };
+    prove! { (q : ℕ) → specs.EsDecimal b.now q → q ≡ p };
+    let mut fraccion: u128 = 0;
+    let mut leidas: u32 = 0;
+    let mut siguiente: u8 = 0;
+    if i < n && b[i] == 46 {
+        i = i + 1;
+        'frac: while i < n && es_cifra(b[i]) {
+            if leidas < decimales {
+                fraccion = fraccion * 10 + ((b[i] - 48) as u128);
+                leidas = leidas + 1;
+            } else if leidas == decimales {
+                siguiente = b[i] - 48;
+                leidas = leidas + 1;
+            }
+            i = i + 1;
+        }
+    }
+    if i != n || n == 0 || (n == 1 && p == 0) {
+        return None;
+    }
+    prove! { specs.EsDecimal b.now p };
+    let mut usadas: u32 = leidas;
+    if usadas > decimales {
+        usadas = decimales;
+    }
+    'relleno: while usadas < decimales {
+        fraccion = fraccion * 10;
+        usadas = usadas + 1;
+    }
+    // Lo que falta para el resultado: entero · 10^decimales + fraccion, más uno si la cifra cortada es ≥ 5.
+    prove! {
+        ((5 ≤ siguiente) → specs.Escalado b.now p decimales ≡ entero * 10 ^ decimales + fraccion + 1)
+        × ((siguiente < 5) → specs.Escalado b.now p decimales ≡ entero * 10 ^ decimales + fraccion)
+    };
+    let mut escala: u128 = 1;
+    let mut k: u32 = 0;
+    'potencia: while k < decimales {
+        escala = escala * 10;
+        k = k + 1;
+    }
+    let mut total: u128 = entero * escala + fraccion;
+    if siguiente >= 5 {
+        total = total + 1;
+    }
+    if total > 18446744073709551615 {
+        return None;
+    }
+    Some(total as u64)
+}
