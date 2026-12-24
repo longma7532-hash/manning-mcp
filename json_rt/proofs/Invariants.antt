@@ -1,9 +1,9 @@
 from RattleGenerated.Prelude use ThisTarget
 mod invariants ⦃this_target : ThisTarget⦄ where
 
-from Rattle.json_rt.crate.given use escalar-given, numero_valido-given
+from Rattle.json_rt.crate.given use decimal-given, escalar-given, numero_valido-given
 from Rattle.json_rt.specs use ByteEs, Digitos, EsCifraEn, ValorCifras
-from RattleGenerated.Prelude use drop, length, take, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≡◌, ◌≤◌
+from RattleGenerated.Prelude use drop, length, take, ◌/◌, ◌⊎◌, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≡◌, ◌≤◌
 
 -- Cada bucle de cifras arranca sobre una cifra (`EsCifraEn b i-initial`) y, si ya
 -- avanzó, el byte anterior a `i` es una cifra. Con eso, al salir del bucle el
@@ -55,4 +55,29 @@ escalar = record {
   relleno-measure = λ now. now.decimales - now.usadas;
   potencia = λ now. (now.k ≤ now.decimales) × (now.decimales ≤ 19) × (now.escala ≡ 10 ^ now.k);
   potencia-measure = λ now. now.decimales - now.k;
+}
+
+abbrev pub decimal {𝓁} : decimal-given {𝓁, _}
+decimal = record {
+  escala = λ now. (now.k ≤ now.decimales) × (now.decimales ≤ 19) × (now.escala ≡ 10 ^ now.k);
+  escala-measure = λ now. now.decimales - now.k;
+  largo = λ now. (1 ≤ now.j) × (now.j ≤ 20) × (now.pot ≡ 10 ^ (now.j - 1)) × (now.q ≤ now.valor)
+      × (now.valor < 18446744073709551616) × (1 < now.j → now.pot ≤ now.q);
+  largo-measure = λ now. now.q + 1 - now.pot;
+  entera = λ now. (now.j ≤ now.j-initial) × (now.j-initial ≤ 20) × (0 < now.j → now.pot ≡ 10 ^ (now.j - 1))
+      × (length now.s ≡ now.j-initial - now.j) × Digitos now.s 0 (length now.s)
+      × (ValorCifras 0 now.s ≡ now.q / 10 ^ now.j);
+  entera-measure = λ now. now.j;
+  ceros = λ now. (now.m ≤ now.decimales) × (now.p + 1 ≤ length now.s) × (take (now.p + 1) now.s ≡ now.s-initial)
+      × (length now.s ≡ now.p + 1 + (now.decimales - now.m)) × Digitos now.s (now.p + 1) (length now.s)
+      × (ValorCifras 0 (drop (now.p + 1) now.s) ≡ now.r / 10 ^ now.m);
+  ceros-measure = λ now. now.m;
+  potencia2 = λ now. (1 ≤ now.k) × ((now.k ≤ now.m) ⊎ (now.k ≡ 1)) × (now.m ≤ 20) × (now.pot2 ≡ 10 ^ (now.k - 1));
+  potencia2-measure = λ now. now.m - now.k;
+  frac = λ now. (now.m ≤ now.m-initial) × (now.m-initial ≤ 20) × (0 < now.m → now.pot2 ≡ 10 ^ (now.m - 1))
+      × (now.p + 1 ≤ length now.s) × (take (now.p + 1) now.s ≡ take (now.p + 1) now.s-initial)
+      × (length now.s ≡ length now.s-initial + (now.m-initial - now.m))
+      × Digitos now.s (now.p + 1) (length now.s)
+      × (ValorCifras 0 (drop (now.p + 1) now.s) ≡ now.r / 10 ^ now.m);
+  frac-measure = λ now. now.m;
 }

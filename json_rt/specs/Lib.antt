@@ -95,3 +95,12 @@ Redondeo numerador cifras decimales = (2 * numerador * 10 ^ decimales + 10 ^ cif
 -- El entero de punto fijo que representa xs con `decimales` cifras.
 abbrev pub Escalado : List ℕ → ℕ → ℕ → ℕ
 Escalado xs p decimales = Redondeo (Numerador xs p) (length xs - (p + 1)) decimales
+
+-- ---------------------------------------------------------------------------
+-- `decimal` (Fase B, B4b): de entero de punto fijo a texto.
+-- `pruebas/modelo_decimal.py` compara el contrato con el código.
+-- ---------------------------------------------------------------------------
+
+-- Sin ceros a la izquierda en la parte entera [0, p), salvo un "0" solo.
+abbrev pub SinCerosIzquierda : List ℕ → ℕ → Type 0
+SinCerosIzquierda xs p = 1 < p → get_elem? xs 0 ≢ Some 48
