@@ -18,4 +18,13 @@
 {"jsonrpc":"2.0","id":12,"method":"tools/call","params":{"name":"tirante_normal_rectangular","arguments":{"base_m":2.0,"pendiente":0.0005,"n_manning":0.015,"caudal_m3s":1.878}}}
 {"jsonrpc":"2.0","id":13,"method":"tools/call","params":{"name":"caudal_canal_trapezoidal","arguments":{}}}
 {"jsonrpc":"2.0","id":14,"method":"tools/call","params":{"arguments":{"base_m":1.0}}}
+{"jsonrpc":"2.0","id":15,"method":"tools/call","params":{"name":"caudal_canal_rectangular","arguments":{"base_m":"2.","tirante_m":".5","pendiente":" 0.0005 ","n_manning":"00.015"}}}
+{"jsonrpc":"2.0","id":16,"method":"tools/call","params":{"name":"caudal_canal_rectangular","arguments":{"base_m":1.0005,"tirante_m":0.4995,"pendiente":0.0010005,"n_manning":0.01305}}}
+{"jsonrpc":"2.0","id":17,"method":"tools/call","params":{"name":"caudal_canal_rectangular","arguments":{"base_m":1.00049,"tirante_m":0.50049,"pendiente":0.00100049,"n_manning":0.013049}}}
+{"jsonrpc":"2.0","id":18,"method":"tools/call","params":{"name":"caudal_canal_rectangular","arguments":{"base_m":9.9995,"tirante_m":0.9999,"pendiente":0.1999995,"n_manning":0.04995}}}
+{"jsonrpc":"2.0","id":19,"method":"tools/call","params":{"name":"caudal_canal_rectangular","arguments":{"base_m":1e0,"tirante_m":0.5,"pendiente":0.001,"n_manning":0.013}}}
+{"jsonrpc":"2.0","id":20,"method":"tools/call","params":{"name":"caudal_canal_rectangular","arguments":{"base_m":1.0,"tirante_m":-0.5,"pendiente":0.001,"n_manning":0.013}}}
+{"jsonrpc":"2.0","id":21,"method":"tools/call","params":{"name":"caudal_canal_rectangular","arguments":{"base_m":"1.2.3","tirante_m":0.5,"pendiente":0.001,"n_manning":0.013}}}
+{"jsonrpc":"2.0","id":22,"method":"tools/call","params":{"name":"caudal_canal_rectangular","arguments":{"base_m":18446744073709551.615,"tirante_m":0.5,"pendiente":0.001,"n_manning":0.013}}}
+{"jsonrpc":"2.0","id":23,"method":"tools/call","params":{"name":"caudal_canal_rectangular","arguments":{"base_m":18446744073709551.616,"tirante_m":0.5,"pendiente":0.001,"n_manning":0.013}}}
 {"esto no es json
