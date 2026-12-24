@@ -44,3 +44,4 @@ Registro factual de compuertas ejecutadas. Permite comprobar si cada mejora al h
 | 2026-12-24 | `proof/hidraulica-caudal-trapecio` | `//hidraulica:hidraulica` (G2, local) | — | `17.3 s` | — | — | 0 | ✅ PASS | W1: build completo en local |
 | 2026-12-24 | `proof/hidraulica-tirante-trapecio` | `//hidraulica:hidraulica.dev` (G1, local) | — | — | — | — | 0 | ✅ PASS | W2: tirante trapezoidal; 5 errores puestos a propósito en el código, los 5 rechazados |
 | 2026-12-24 | `proof/hidraulica-froude-trapecio` | `//hidraulica:hidraulica.dev` (G1, local) | — | — | — | — | 0 | ✅ PASS | W3: Froude trapezoidal; 5 errores puestos a propósito en el código, los 5 rechazados |
+| 2026-12-24 | `feat/servidor-trapecio` | `servidor_local.py` (G3-local) | — | — | — | — | 0 | ✅ PASS | W4: 37/37 respuestas; de las 29 anteriores solo cambia la id 2 (`tools/list`); 5 errores puestos a propósito en `mcp.rs`, los 5 detectados |

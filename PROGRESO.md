@@ -10,8 +10,9 @@
 - **Qué no está demostrado:** que `json.rs` lea bien textos, listas y objetos; ahí Rattle solo prueba que no hay comportamiento indefinido.
 - **Etapa 3 (aprobada por Marko, 2026-12-24):** W1 fusionado (PR #16): `caudal_trapecio` en mL/s, probado contra `EsCaudalTrapecio`, y con talud 0 da exactamente el caudal rectangular.
 - **W2 fusionado (PR #17):** `tirante_trapecio` da el menor tirante cuyo caudal llega al objetivo, o `None` si ni con 10 m se llega.
-- **W3 en la rama `proof/hidraulica-froude-trapecio`:** `froude` da el número de Froude en milésimas a partir del área, el espejo de agua y el radio; `calcular_froude_trapecio` lo aplica al trapecio.
-- **Siguiente:** W4 (herramientas del trapecio en el servidor) en `harness/BACKLOG.md`, cuando W3 esté en `main`.
+- **W3 fusionado (PR #18):** `froude` da el número de Froude en milésimas a partir del área, el espejo de agua y el radio; `calcular_froude_trapecio` lo aplica al trapecio.
+- **W4 en la rama `feat/servidor-trapecio`:** el servidor ofrece `caudal_canal_trapezoidal` y `tirante_normal_trapezoidal`, con Froude y régimen; 37 respuestas en `pruebas/`, las 8 nuevas calculadas aparte con `modelo_secciones.py`.
+- **Siguiente:** W5 (caudal circular) en `harness/BACKLOG.md`, cuando W4 esté en `main`.
 
 
 ## Sesión 2026-12-23 (tarde) — Claude: G0 real, CLAUDE.md y G3-local (historial; todo fusionado)

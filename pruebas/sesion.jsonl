@@ -16,7 +16,7 @@
 {"jsonrpc":"2.0","id":-1.5e2,"method":"ping"}
 {"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"caudal_canal_rectangular","arguments":{"base_m":2.0,"tirante_m":1.0,"pendiente":0.0005,"n_manning":"0.015"}}}
 {"jsonrpc":"2.0","id":12,"method":"tools/call","params":{"name":"tirante_normal_rectangular","arguments":{"base_m":2.0,"pendiente":0.0005,"n_manning":0.015,"caudal_m3s":1.878}}}
-{"jsonrpc":"2.0","id":13,"method":"tools/call","params":{"name":"caudal_canal_trapezoidal","arguments":{}}}
+{"jsonrpc":"2.0","id":13,"method":"tools/call","params":{"name":"caudal_canal_parabolico","arguments":{}}}
 {"jsonrpc":"2.0","id":14,"method":"tools/call","params":{"arguments":{"base_m":1.0}}}
 {"jsonrpc":"2.0","id":15,"method":"tools/call","params":{"name":"caudal_canal_rectangular","arguments":{"base_m":"2.","tirante_m":".5","pendiente":" 0.0005 ","n_manning":"00.015"}}}
 {"jsonrpc":"2.0","id":16,"method":"tools/call","params":{"name":"caudal_canal_rectangular","arguments":{"base_m":1.0005,"tirante_m":0.4995,"pendiente":0.0010005,"n_manning":0.01305}}}
@@ -27,4 +27,12 @@
 {"jsonrpc":"2.0","id":21,"method":"tools/call","params":{"name":"caudal_canal_rectangular","arguments":{"base_m":"1.2.3","tirante_m":0.5,"pendiente":0.001,"n_manning":0.013}}}
 {"jsonrpc":"2.0","id":22,"method":"tools/call","params":{"name":"caudal_canal_rectangular","arguments":{"base_m":18446744073709551.615,"tirante_m":0.5,"pendiente":0.001,"n_manning":0.013}}}
 {"jsonrpc":"2.0","id":23,"method":"tools/call","params":{"name":"caudal_canal_rectangular","arguments":{"base_m":18446744073709551.616,"tirante_m":0.5,"pendiente":0.001,"n_manning":0.013}}}
+{"jsonrpc":"2.0","id":24,"method":"tools/call","params":{"name":"caudal_canal_trapezoidal","arguments":{"base_m":1.0,"talud_z":1.5,"tirante_m":0.8,"pendiente":0.001,"n_manning":0.025}}}
+{"jsonrpc":"2.0","id":25,"method":"tools/call","params":{"name":"caudal_canal_trapezoidal","arguments":{"base_m":1.0,"talud_z":0,"tirante_m":0.5,"pendiente":0.001,"n_manning":0.013}}}
+{"jsonrpc":"2.0","id":26,"method":"tools/call","params":{"name":"caudal_canal_trapezoidal","arguments":{"base_m":0.5,"talud_z":2.0,"tirante_m":0.4,"pendiente":0.02,"n_manning":0.014}}}
+{"jsonrpc":"2.0","id":27,"method":"tools/call","params":{"name":"caudal_canal_trapezoidal","arguments":{"base_m":1.0,"talud_z":11,"tirante_m":0.5,"pendiente":0.001,"n_manning":0.013}}}
+{"jsonrpc":"2.0","id":28,"method":"tools/call","params":{"name":"caudal_canal_trapezoidal","arguments":{"base_m":1.0,"tirante_m":0.5,"pendiente":0.001,"n_manning":0.013}}}
+{"jsonrpc":"2.0","id":29,"method":"tools/call","params":{"name":"caudal_canal_trapezoidal","arguments":{"base_m":1.0,"talud_z":1.5,"tirante_m":0,"pendiente":0.001,"n_manning":0.025}}}
+{"jsonrpc":"2.0","id":30,"method":"tools/call","params":{"name":"tirante_normal_trapezoidal","arguments":{"base_m":2.0,"talud_z":1.0,"pendiente":0.0005,"n_manning":0.015,"caudal_m3s":4.5}}}
+{"jsonrpc":"2.0","id":31,"method":"tools/call","params":{"name":"tirante_normal_trapezoidal","arguments":{"base_m":1.0,"talud_z":1.5,"pendiente":0.001,"n_manning":0.025,"caudal_m3s":1000000}}}
 {"esto no es json

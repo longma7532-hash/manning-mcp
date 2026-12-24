@@ -93,7 +93,25 @@ fn lista_herramientas() -> String {
         "\"pendiente\":{\"type\":\"number\",\"description\":\"Pendiente longitudinal en m/m (0.000001 a 0.2)\"},",
         "\"n_manning\":{\"type\":\"number\",\"description\":\"Coeficiente de rugosidad n (0.005 a 0.05)\"},",
         "\"caudal_m3s\":{\"type\":\"number\",\"description\":\"Caudal de diseno en m3/s (desde 0.001)\"}",
-        "},\"required\":[\"base_m\",\"pendiente\",\"n_manning\",\"caudal_m3s\"]}}",
+        "},\"required\":[\"base_m\",\"pendiente\",\"n_manning\",\"caudal_m3s\"]}},",
+        "{\"name\":\"caudal_canal_trapezoidal\",",
+        "\"description\":\"Caudal y numero de Froude de un canal trapezoidal por la ecuacion de Manning. Nucleo con contratos probados en Rattle.\",",
+        "\"inputSchema\":{\"type\":\"object\",\"properties\":{",
+        "\"base_m\":{\"type\":\"number\",\"description\":\"Ancho de solera en metros (0.001 a 20)\"},",
+        "\"talud_z\":{\"type\":\"number\",\"description\":\"Talud z horizontal por 1 vertical (0 a 10; 0 es rectangular)\"},",
+        "\"tirante_m\":{\"type\":\"number\",\"description\":\"Tirante en metros (0 a 10)\"},",
+        "\"pendiente\":{\"type\":\"number\",\"description\":\"Pendiente longitudinal en m/m (0.000001 a 0.2)\"},",
+        "\"n_manning\":{\"type\":\"number\",\"description\":\"Coeficiente de rugosidad n (0.005 a 0.05)\"}",
+        "},\"required\":[\"base_m\",\"talud_z\",\"tirante_m\",\"pendiente\",\"n_manning\"]}},",
+        "{\"name\":\"tirante_normal_trapezoidal\",",
+        "\"description\":\"Tirante normal de un canal trapezoidal para un caudal dado, con su numero de Froude (biseccion probada en Rattle).\",",
+        "\"inputSchema\":{\"type\":\"object\",\"properties\":{",
+        "\"base_m\":{\"type\":\"number\",\"description\":\"Ancho de solera en metros (0.001 a 20)\"},",
+        "\"talud_z\":{\"type\":\"number\",\"description\":\"Talud z horizontal por 1 vertical (0 a 10; 0 es rectangular)\"},",
+        "\"pendiente\":{\"type\":\"number\",\"description\":\"Pendiente longitudinal en m/m (0.000001 a 0.2)\"},",
+        "\"n_manning\":{\"type\":\"number\",\"description\":\"Coeficiente de rugosidad n (0.005 a 0.05)\"},",
+        "\"caudal_m3s\":{\"type\":\"number\",\"description\":\"Caudal de diseno en m3/s (desde 0.000001)\"}",
+        "},\"required\":[\"base_m\",\"talud_z\",\"pendiente\",\"n_manning\",\"caudal_m3s\"]}}",
         "]}"
     ))
 }
@@ -110,6 +128,8 @@ fn llamar_herramienta(params: Option<&Json>) -> Result<String, &'static str> {
     match nombre {
         "caudal_canal_rectangular" => Ok(caudal(args)),
         "tirante_normal_rectangular" => Ok(tirante(args)),
+        "caudal_canal_trapezoidal" => Ok(caudal_trapecio(args)),
+        "tirante_normal_trapezoidal" => Ok(tirante_trapecio(args)),
         _ => Err("Herramienta desconocida"),
     }
 }
@@ -166,6 +186,89 @@ fn tirante(args: Option<&Json>) -> String {
             t.push_str(" m (el menor tirante, al milimetro, cuyo caudal llega a ");
             t.push_str(&json_rt::decimal(q, 3));
             t.push_str(" m3/s).");
+            resultado(false, &t)
+        }
+        None => resultado(
+            true,
+            "Sin solucion: datos fuera de rango o el caudal no se alcanza ni con 10 m de tirante.",
+        ),
+    }
+}
+
+/// Froude con 3 decimales y el régimen: entre 0.980 y 1.020 se dice "cercano al critico".
+fn texto_froude(f: Option<u64>) -> String {
+    match f {
+        Some(f) => {
+            let mut t = String::from("Froude F = ");
+            t.push_str(&json_rt::decimal(f, 3));
+            t.push_str(if f < 980 {
+                " (subcritico)"
+            } else if f <= 1020 {
+                " (cercano al critico)"
+            } else {
+                " (supercritico)"
+            });
+            t
+        }
+        None => String::from("Sin Froude (tirante 0)"),
+    }
+}
+
+fn caudal_trapecio(args: Option<&Json>) -> String {
+    let base = argumento(args, "base_m", 3);
+    let talud = argumento(args, "talud_z", 3);
+    let tirante = argumento(args, "tirante_m", 3);
+    let pendiente = argumento(args, "pendiente", 6);
+    let n = argumento(args, "n_manning", 4);
+    let (base, talud, tirante, pendiente, n) = match (base, talud, tirante, pendiente, n) {
+        (Some(b), Some(z), Some(y), Some(s), Some(n)) => (b, z, y, s, n),
+        _ => return resultado(true, "Faltan datos o no son numeros positivos (sin exponentes)."),
+    };
+    match hidraulica::calcular_caudal_trapecio(base, talud, tirante, pendiente, n) {
+        Some(q_mls) => {
+            let mut t = String::from("Caudal Q = ");
+            t.push_str(&json_rt::decimal(q_mls, 6));
+            t.push_str(" m3/s (truncado al mL/s). ");
+            t.push_str(&texto_froude(hidraulica::calcular_froude_trapecio(base, talud, tirante, pendiente, n)));
+            t.push_str(". Datos usados: b = ");
+            t.push_str(&json_rt::decimal(base, 3));
+            t.push_str(" m, z = ");
+            t.push_str(&json_rt::decimal(talud, 3));
+            t.push_str(", y = ");
+            t.push_str(&json_rt::decimal(tirante, 3));
+            t.push_str(" m, S = ");
+            t.push_str(&json_rt::decimal(pendiente, 6));
+            t.push_str(", n = ");
+            t.push_str(&json_rt::decimal(n, 4));
+            t.push('.');
+            resultado(false, &t)
+        }
+        None => resultado(
+            true,
+            "Datos fuera de rango: b 0.001-20 m, z 0-10, y 0-10 m, S 0.000001-0.2, n 0.005-0.05.",
+        ),
+    }
+}
+
+fn tirante_trapecio(args: Option<&Json>) -> String {
+    let base = argumento(args, "base_m", 3);
+    let talud = argumento(args, "talud_z", 3);
+    let pendiente = argumento(args, "pendiente", 6);
+    let n = argumento(args, "n_manning", 4);
+    let q = argumento(args, "caudal_m3s", 6); // en mL/s
+    let (base, talud, pendiente, n, q) = match (base, talud, pendiente, n, q) {
+        (Some(b), Some(z), Some(s), Some(n), Some(q)) => (b, z, s, n, q),
+        _ => return resultado(true, "Faltan datos o no son numeros positivos (sin exponentes)."),
+    };
+    match hidraulica::calcular_tirante_trapecio(base, talud, pendiente, n, q) {
+        Some(y_mm) => {
+            let mut t = String::from("Tirante normal yn = ");
+            t.push_str(&json_rt::decimal(y_mm, 3));
+            t.push_str(" m (el menor tirante, al milimetro, cuyo caudal llega a ");
+            t.push_str(&json_rt::decimal(q, 6));
+            t.push_str(" m3/s). ");
+            t.push_str(&texto_froude(hidraulica::calcular_froude_trapecio(base, talud, y_mm, pendiente, n)));
+            t.push('.');
             resultado(false, &t)
         }
         None => resultado(
