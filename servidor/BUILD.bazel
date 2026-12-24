@@ -1,13 +1,15 @@
 load("@rattle//bazel:rules.bzl", "rattle_binary")
 
 # La raíz es src/main.rt (dialecto Rust): Rattle prueba que no hay
-# comportamiento indefinido, pero no que el JSON se lea bien. Eso queda para
-# la etapa 2 (ver README).
+# comportamiento indefinido. Los números del JSON los validan y convierten los
+# contratos de //json_rt; que textos, listas y objetos se lean bien queda
+# todavía para la etapa 2 (ver README).
 rattle_binary(
     name = "servidor",
     o3 = True,
     deps = [
         "//hidraulica",
+        "//json_rt",
         "@rattle//library/std",
     ],
 )

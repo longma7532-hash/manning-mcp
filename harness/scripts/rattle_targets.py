@@ -7,7 +7,7 @@ p. ej. el primer push de una rama) devuelve todos los objetivos.
 
 Reglas (de más a menos costo):
   - `hidraulica/**`           -> //hidraulica:hidraulica y //servidor:servidor (el binario la enlaza)
-  - `json_rt/**`              -> //json_rt:json_rt
+  - `json_rt/**`              -> //json_rt:json_rt y //servidor:servidor (el binario la enlaza)
   - `servidor/**`, `pruebas/**` -> //servidor:servidor
   - `MODULE.bazel`, `.bazelrc`, `.bazelversion`, `rattle-verify.yml`, este script -> todos
   - cualquier otra ruta (docs, harness/, otros workflows) -> nada (basta G0)
@@ -46,7 +46,7 @@ def objetivos(rutas: list[str]) -> list[str]:
         if ruta.startswith("hidraulica/"):
             elegidos.update({HIDRAULICA, SERVIDOR})
         elif ruta.startswith("json_rt/"):
-            elegidos.add(JSON_RT)
+            elegidos.update({JSON_RT, SERVIDOR})
         elif ruta.startswith(("servidor/", "pruebas/")):
             elegidos.add(SERVIDOR)
     return [t for t in TODOS if t in elegidos]
@@ -56,8 +56,8 @@ def probar() -> int:
     casos = [
         ([], []),
         (["README.md", "harness/LESSONS.md", ".github/workflows/harness-guard.yml"], []),
-        (["json_rt/src/lib.rt"], [JSON_RT]),
-        (["json_rt/proofs/Invariants.antt", "PROGRESO.md"], [JSON_RT]),
+        (["json_rt/src/lib.rt"], [JSON_RT, SERVIDOR]),
+        (["json_rt/proofs/Invariants.antt", "PROGRESO.md"], [JSON_RT, SERVIDOR]),
         (["servidor/src/mcp.rs"], [SERVIDOR]),
         (["pruebas/sesion.jsonl"], [SERVIDOR]),
         (["hidraulica/proofs/Lib.antt"], [HIDRAULICA, SERVIDOR]),
