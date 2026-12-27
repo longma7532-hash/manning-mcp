@@ -111,7 +111,23 @@ fn lista_herramientas() -> String {
         "\"pendiente\":{\"type\":\"number\",\"description\":\"Pendiente longitudinal en m/m (0.000001 a 0.2)\"},",
         "\"n_manning\":{\"type\":\"number\",\"description\":\"Coeficiente de rugosidad n (0.005 a 0.05)\"},",
         "\"caudal_m3s\":{\"type\":\"number\",\"description\":\"Caudal de diseno en m3/s (desde 0.000001)\"}",
-        "},\"required\":[\"base_m\",\"talud_z\",\"pendiente\",\"n_manning\",\"caudal_m3s\"]}}",
+        "},\"required\":[\"base_m\",\"talud_z\",\"pendiente\",\"n_manning\",\"caudal_m3s\"]}},",
+        "{\"name\":\"caudal_conducto_circular\",",
+        "\"description\":\"Caudal y numero de Froude de un conducto circular parcialmente lleno por la ecuacion de Manning. Nucleo con contratos probados en Rattle.\",",
+        "\"inputSchema\":{\"type\":\"object\",\"properties\":{",
+        "\"diametro_m\":{\"type\":\"number\",\"description\":\"Diametro interior en metros (0.1 a 10)\"},",
+        "\"tirante_m\":{\"type\":\"number\",\"description\":\"Tirante en metros (0 al diametro)\"},",
+        "\"pendiente\":{\"type\":\"number\",\"description\":\"Pendiente longitudinal en m/m (0.000001 a 0.2)\"},",
+        "\"n_manning\":{\"type\":\"number\",\"description\":\"Coeficiente de rugosidad n (0.005 a 0.05)\"}",
+        "},\"required\":[\"diametro_m\",\"tirante_m\",\"pendiente\",\"n_manning\"]}},",
+        "{\"name\":\"tirante_normal_circular\",",
+        "\"description\":\"Tirante normal de un conducto circular para un caudal dado, con su numero de Froude (biseccion probada en Rattle, hasta el 93 % del diametro).\",",
+        "\"inputSchema\":{\"type\":\"object\",\"properties\":{",
+        "\"diametro_m\":{\"type\":\"number\",\"description\":\"Diametro interior en metros (0.1 a 10)\"},",
+        "\"pendiente\":{\"type\":\"number\",\"description\":\"Pendiente longitudinal en m/m (0.000001 a 0.2)\"},",
+        "\"n_manning\":{\"type\":\"number\",\"description\":\"Coeficiente de rugosidad n (0.005 a 0.05)\"},",
+        "\"caudal_m3s\":{\"type\":\"number\",\"description\":\"Caudal de diseno en m3/s (desde 0.000001)\"}",
+        "},\"required\":[\"diametro_m\",\"pendiente\",\"n_manning\",\"caudal_m3s\"]}}",
         "]}"
     ))
 }
@@ -130,6 +146,8 @@ fn llamar_herramienta(params: Option<&Json>) -> Result<String, &'static str> {
         "tirante_normal_rectangular" => Ok(tirante(args)),
         "caudal_canal_trapezoidal" => Ok(caudal_trapecio(args)),
         "tirante_normal_trapezoidal" => Ok(tirante_trapecio(args)),
+        "caudal_conducto_circular" => Ok(caudal_circulo(args)),
+        "tirante_normal_circular" => Ok(tirante_circulo(args)),
         _ => Err("Herramienta desconocida"),
     }
 }
@@ -274,6 +292,78 @@ fn tirante_trapecio(args: Option<&Json>) -> String {
         None => resultado(
             true,
             "Sin solucion: datos fuera de rango o el caudal no se alcanza ni con 10 m de tirante.",
+        ),
+    }
+}
+
+/// Froude del tubo y cuánto se llena: con el tubo lleno no hay espejo de agua ni Froude.
+fn texto_tubo(diametro: u64, tirante: u64, pendiente: u64, n: u64) -> String {
+    let mut t = if tirante >= diametro {
+        String::from("Sin Froude (tubo lleno)")
+    } else {
+        texto_froude(hidraulica::calcular_froude_circulo(diametro, tirante, pendiente, n))
+    };
+    t.push_str(". y/D = ");
+    t.push_str(&json_rt::decimal(tirante * 1000 / diametro, 1));
+    t.push_str(" %.");
+    t
+}
+
+fn caudal_circulo(args: Option<&Json>) -> String {
+    let diametro = argumento(args, "diametro_m", 3);
+    let tirante = argumento(args, "tirante_m", 3);
+    let pendiente = argumento(args, "pendiente", 6);
+    let n = argumento(args, "n_manning", 4);
+    let (diametro, tirante, pendiente, n) = match (diametro, tirante, pendiente, n) {
+        (Some(d), Some(y), Some(s), Some(n)) => (d, y, s, n),
+        _ => return resultado(true, "Faltan datos o no son numeros positivos (sin exponentes)."),
+    };
+    match hidraulica::calcular_caudal_circulo(diametro, tirante, pendiente, n) {
+        Some(q_mls) => {
+            let mut t = String::from("Caudal Q = ");
+            t.push_str(&json_rt::decimal(q_mls, 6));
+            t.push_str(" m3/s (truncado al mL/s). ");
+            t.push_str(&texto_tubo(diametro, tirante, pendiente, n));
+            t.push_str(" Datos usados: D = ");
+            t.push_str(&json_rt::decimal(diametro, 3));
+            t.push_str(" m, y = ");
+            t.push_str(&json_rt::decimal(tirante, 3));
+            t.push_str(" m, S = ");
+            t.push_str(&json_rt::decimal(pendiente, 6));
+            t.push_str(", n = ");
+            t.push_str(&json_rt::decimal(n, 4));
+            t.push('.');
+            resultado(false, &t)
+        }
+        None => resultado(
+            true,
+            "Datos fuera de rango: D 0.1-10 m, y de 0 al diametro, S 0.000001-0.2, n 0.005-0.05.",
+        ),
+    }
+}
+
+fn tirante_circulo(args: Option<&Json>) -> String {
+    let diametro = argumento(args, "diametro_m", 3);
+    let pendiente = argumento(args, "pendiente", 6);
+    let n = argumento(args, "n_manning", 4);
+    let q = argumento(args, "caudal_m3s", 6); // en mL/s
+    let (diametro, pendiente, n, q) = match (diametro, pendiente, n, q) {
+        (Some(d), Some(s), Some(n), Some(q)) => (d, s, n, q),
+        _ => return resultado(true, "Faltan datos o no son numeros positivos (sin exponentes)."),
+    };
+    match hidraulica::calcular_tirante_circulo(diametro, pendiente, n, q) {
+        Some(y_mm) => {
+            let mut t = String::from("Tirante normal yn = ");
+            t.push_str(&json_rt::decimal(y_mm, 3));
+            t.push_str(" m (su caudal llega a ");
+            t.push_str(&json_rt::decimal(q, 6));
+            t.push_str(" m3/s; con 1 mm menos, no). ");
+            t.push_str(&texto_tubo(diametro, y_mm, pendiente, n));
+            resultado(false, &t)
+        }
+        None => resultado(
+            true,
+            "Sin solucion: datos fuera de rango o el caudal no se alcanza con lamina libre hasta el 93 % del diametro.",
         ),
     }
 }

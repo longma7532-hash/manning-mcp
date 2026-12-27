@@ -1,6 +1,6 @@
 # manning-mcp
 
-Servidor MCP con un núcleo hidráulico **verificado en Rattle**. Le da a Claude herramientas para canales rectangulares y trapezoidales por Manning:
+Servidor MCP con un núcleo hidráulico **verificado en Rattle**. Le da a Claude herramientas para canales rectangulares y trapezoidales y para tubos circulares por Manning:
 
 | Herramienta | Entra | Sale |
 |---|---|---|
@@ -8,6 +8,8 @@ Servidor MCP con un núcleo hidráulico **verificado en Rattle**. Le da a Claude
 | `tirante_normal_rectangular` | base (m), pendiente (m/m), n, Q (m³/s) | tirante normal en m, al milímetro |
 | `caudal_canal_trapezoidal` | base (m), talud z (H:V), tirante (m), pendiente (m/m), n | Q en m³/s al mL/s, Froude y régimen |
 | `tirante_normal_trapezoidal` | base (m), talud z, pendiente (m/m), n, Q (m³/s) | tirante normal en m, al milímetro, con su Froude |
+| `caudal_conducto_circular` | diámetro (m), tirante (m), pendiente (m/m), n | Q en m³/s al mL/s, Froude, régimen y llenado y/D |
+| `tirante_normal_circular` | diámetro (m), pendiente (m/m), n, Q (m³/s) | tirante normal en m, al milímetro (hasta el 93 % del diámetro), con su Froude y su y/D |
 
 > Rattle es una vista previa de investigación de Anthropic, solo para Linux x86-64, sin auditoría de seguridad. Este proyecto sirve para aprender y para la tesis, no para firmar un expediente técnico.
 
@@ -59,12 +61,14 @@ El costo es el truncado a 1 L/s. En 20 000 canales al azar, el peor error contra
 
 | Magnitud | Unidad entera | 1 unidad = |
 |---|---|---|
-| base, tirante | mm | 0.001 m |
+| base, tirante, diámetro | mm | 0.001 m |
+| talud z | milésimas | 0.001 |
 | pendiente | ppm | 0.000001 m/m |
 | n | diezmilésimas | 0.0001 |
-| caudal | L/s | 0.001 m³/s |
+| caudal rectangular | L/s | 0.001 m³/s |
+| caudal trapezoidal y circular | mL/s | 0.000001 m³/s |
 
-Rangos: base 0.001–20 m, tirante 0–10 m, S 0.000001–0.2, n 0.005–0.05.
+Rangos: base 0.001–20 m, talud z 0–10, diámetro 0.1–10 m, tirante 0–10 m (en el tubo, hasta el diámetro), S 0.000001–0.2, n 0.005–0.05.
 
 ## Cómo compilar
 
